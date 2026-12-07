@@ -105,7 +105,11 @@ async function connect(kind) {
 function friendlyError(err) {
   const msg = err?.message || String(err);
   if (err?.name === 'NetworkError') return "L'appareil ne répond pas. Rapprochez-vous et vérifiez qu'il n'est pas déjà connecté à une autre appli (VESC Tool…).";
-  if (err?.name === 'SecurityError') return 'Accès refusé par le navigateur.';
+  if (err?.name === 'SecurityError') {
+    return window.self !== window.top
+      ? "Le Bluetooth et l'USB sont bloqués quand l'appli est affichée dans un cadre intégré : ouvrez-la directement à son adresse https."
+      : 'Accès refusé par le navigateur.';
+  }
   if (err?.name === 'InvalidStateError') return 'Le port est déjà utilisé par une autre application.';
   return msg;
 }
