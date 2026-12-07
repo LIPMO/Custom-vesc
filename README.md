@@ -8,6 +8,8 @@ Application web pour les contrôleurs **VESC** et leurs dérivés modifiés (tro
   <img src="docs/capture-temps-reel.png" width="260" alt="Graphiques temps réel">
 </p>
 
+Plus de captures dans [`docs/photos`](docs/photos).
+
 ## Fonctionnalités
 
 **Conduite**
@@ -47,13 +49,11 @@ Application web pour les contrôleurs **VESC** et leurs dérivés modifiés (tro
 
 ### En ligne (recommandé pour le téléphone)
 
-Le dépôt contient un déploiement **GitHub Pages** automatique (`.github/workflows/pages.yml`). Pour l'activer, une seule fois :
+👉 **<https://lipmo.github.io/Custom-vesc/>**
 
-1. Sur GitHub : **Settings → Pages → Build and deployment → Source : GitHub Actions**.
-2. Fusionner sur `main` (ou lancer le workflow à la main dans l'onglet **Actions**).
-3. L'appli est alors disponible sur `https://<utilisateur>.github.io/Custom-vesc/`.
+Ouvrez ce lien dans **Chrome** (Android ou ordinateur), puis menu ⋮ → **Installer l'application** (ou **Ajouter à l'écran d'accueil**). L'appli s'ouvre alors en plein écran comme une appli normale et fonctionne hors ligne.
 
-Sur le téléphone, ouvrez ce lien dans **Chrome**, puis menu ⋮ → **Ajouter à l'écran d'accueil**.
+Le site est compilé et mis en ligne par **GitHub Actions** (`.github/workflows/pages.yml`) à chaque envoi sur la branche par défaut : tests, compilation, publication sur la branche `gh-pages` servie par GitHub Pages. Les téléphones qui ont installé l'appli proposent la mise à jour au lancement suivant.
 
 ### En local
 
