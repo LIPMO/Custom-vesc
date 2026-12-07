@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Custom VESC</title>
+  <title>RideDash</title>
   <meta name="description" content="Tableau de bord, modes de vitesse, trajets et diagnostic pour contrôleurs VESC, en Bluetooth ou USB.">
   <meta name="theme-color" content="#0a0e17">
   <meta name="mobile-web-app-capable" content="yes">
@@ -59,7 +59,7 @@
       <button class="icon-btn" id="btnBack" hidden aria-label="Retour"><svg><use href="#i-back"/></svg></button>
       <div class="brand" id="brand">
         <span class="brand-mark"><svg><use href="#i-bolt"/></svg></span>
-        <h1 id="pageTitle">Custom VESC</h1>
+        <h1 id="pageTitle">RideDash</h1>
       </div>
       <button class="icon-btn" id="btnLockTop" aria-label="Verrouiller" title="Verrouiller / déverrouiller"><svg><use href="#i-unlock"/></svg></button>
       <button class="conn-pill" id="connPill" data-state="disconnected">
@@ -79,7 +79,7 @@
 
     <main id="main">
       <!-- ============================================ TABLEAU DE BORD -->
-      <section class="page" data-page="dashboard" data-title="Custom VESC">
+      <section class="page" data-page="dashboard" data-title="RideDash">
         <div class="card connect-cta" id="connectCta">
           <div>
             <h2>Aucun contrôleur connecté</h2>
@@ -441,7 +441,7 @@
       <!-- ============================================ À PROPOS -->
       <section class="page" data-page="about" data-title="À propos" data-parent="more">
         <div class="card prose">
-          <h3>Custom VESC</h3>
+          <h3>RideDash</h3>
           <p>Application pour piloter et surveiller les contrôleurs basés sur VESC (firmware 5.x et 6.x ; la télémétrie fonctionne aussi avec la plupart des 3.x et 4.x) : trottinettes, skates, vélos et véhicules modifiés.</p>
           <h4>Compatibilité</h4>
           <ul id="compatList"></ul>
@@ -449,7 +449,7 @@
           <p>Dans Chrome : menu ⋮ puis <b>Ajouter à l'écran d'accueil</b> (ou <b>Installer l'application</b>). L'appli fonctionne ensuite hors ligne, en plein écran.</p>
           <button class="btn block" id="btnInstall" hidden><svg><use href="#i-download"/></svg>Installer l'application</button>
           <p class="web-only">Sur Android, l'application existe aussi en <b>APK</b> à installer directement :</p>
-          <a class="btn block web-only" id="apkLink" href="https://github.com/LIPMO/Custom-vesc/releases/latest/download/custom-vesc.apk" rel="noopener"><svg><use href="#i-download"/></svg>Télécharger l'APK Android</a>
+          <a class="btn block web-only" id="apkLink" href="https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash.apk" rel="noopener"><svg><use href="#i-download"/></svg>Télécharger l'APK Android</a>
           <p>Adresse de l'appli : <a href="https://lipmo.github.io/Custom-vesc/" target="_blank" rel="noopener"><b>lipmo.github.io/Custom-vesc</b></a></p>
           <h4>Conseils</h4>
           <ul>
@@ -460,7 +460,7 @@
           </ul>
           <p class="muted" id="appVersion"></p>
           <p class="muted">Aucune donnée n'est collectée ni envoyée : tout reste sur l'appareil. <a href="https://lipmo.github.io/Custom-vesc/confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p>
-          <p class="muted">Application indépendante, sans lien officiel avec le projet VESC. VESC® est une marque déposée de Benjamin Vedder.</p>
+          <p class="muted">RideDash est une application indépendante, sans lien officiel avec le projet VESC. VESC® est une marque déposée de Benjamin Vedder.</p>
         </div>
       </section>
     </main>

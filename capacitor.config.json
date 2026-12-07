@@ -1,6 +1,6 @@
 {
-  "appId": "com.customvesc.app",
-  "appName": "Custom VESC",
+  "appId": "com.ridedash.app",
+  "appName": "RideDash",
   "webDir": "www",
   "android": {
     "backgroundColor": "#0a0e17",

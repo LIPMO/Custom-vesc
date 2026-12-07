@@ -1,6 +1,6 @@
-# Custom VESC
+# RideDash
 
-Application pour les contrôleurs **VESC** et leurs dérivés modifiés (trottinettes, skates, vélos, véhicules perso). Elle se connecte en **Bluetooth** (ou en **USB** sur ordinateur) et parle directement le protocole du firmware VESC. Elle existe en **APK Android** et en application web (PWA, fonctionne hors ligne), avec les mêmes fonctions.
+**RideDash** (anciennement Custom VESC) est une application pour les contrôleurs **VESC®** et leurs dérivés modifiés (trottinettes, skates, vélos, véhicules perso). Elle se connecte en **Bluetooth** (ou en **USB** sur ordinateur) et parle directement le protocole du firmware VESC. Elle existe en **APK Android** et en application web (PWA, fonctionne hors ligne), avec les mêmes fonctions.
 
 <p align="center">
   <img src="docs/capture-tableau-de-bord.png" width="260" alt="Tableau de bord">
@@ -49,7 +49,7 @@ Plus de captures dans [`docs/photos`](docs/photos).
 
 ### APK Android
 
-📱 **[Télécharger custom-vesc.apk](https://github.com/LIPMO/Custom-vesc/releases/latest/download/custom-vesc.apk)** (toujours la dernière version, aussi sur <https://lipmo.github.io/Custom-vesc/custom-vesc.apk>)
+📱 **[Télécharger ridedash.apk](https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash.apk)** (toujours la dernière version, aussi sur <https://lipmo.github.io/Custom-vesc/ridedash.apk>)
 
 1. Ouvrez le lien sur le téléphone Android (Android 7 ou plus récent) et téléchargez le fichier.
 2. Ouvrez-le. Si Android le demande, autorisez **l'installation d'applications inconnues** pour le navigateur ou l'appli Fichiers.
@@ -57,6 +57,8 @@ Plus de captures dans [`docs/photos`](docs/photos).
 4. Choisissez votre contrôleur dans la liste. Il est mémorisé et proposé en tête la fois suivante.
 
 Dans l'APK, le Bluetooth passe par le module natif d'Android (la vue web des applis Android ne gère pas le Bluetooth web). L'écran reste allumé pendant la connexion, le bouton retour d'Android ferme les fenêtres et revient en arrière, le mode conduite masque les barres système, et les exports (CSV, GPX, sauvegarde) ouvrent le menu de partage (Drive, e-mail, Fichiers…). Pour mettre à jour, installez simplement le nouvel APK par-dessus : réglages, modes et trajets sont conservés.
+
+> Vous aviez installé l'ancienne version « Custom VESC » ? RideDash est une nouvelle application à côté de l'ancienne : faites **Trajets → Sauvegarde** dans Custom VESC, installez RideDash, faites **Restaurer** avec le fichier, puis désinstallez Custom VESC.
 
 L'APK est compilé par **GitHub Actions** à chaque envoi sur la branche par défaut et publié dans les [versions (releases)](https://github.com/LIPMO/Custom-vesc/releases) du dépôt.
 
@@ -172,3 +174,7 @@ npm test
 ```
 
 Les tests couvrent les trames et le CRC, l'encodage des valeurs, la commande de configuration temporaire, les conversions, la batterie, la logique des modes et des trajets, un échange complet avec le contrôleur simulé (version, valeurs, mode, terminal, CAN) et le transport Bluetooth natif de l'APK (découpage en paquets de 20 octets, reconnexion, appareil non VESC refusé).
+
+---
+
+RideDash est une application indépendante, sans lien officiel avec le projet VESC. VESC® est une marque déposée de Benjamin Vedder.

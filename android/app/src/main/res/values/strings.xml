@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Custom VESC</string>
-    <string name="title_activity_main">Custom VESC</string>
-    <string name="package_name">com.customvesc.app</string>
-    <string name="custom_url_scheme">com.customvesc.app</string>
+    <string name="app_name">RideDash</string>
+    <string name="title_activity_main">RideDash</string>
+    <string name="package_name">com.ridedash.app</string>
+    <string name="custom_url_scheme">com.ridedash.app</string>
 </resources>

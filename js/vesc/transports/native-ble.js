@@ -43,7 +43,7 @@ export async function ensureBle() {
     try {
       await ble.initialize({ androidNeverForLocation: true });
     } catch (err) {
-      const e = new Error("Autorisez « Appareils à proximité » (Bluetooth) pour Custom VESC dans les réglages Android, puis réessayez.");
+      const e = new Error("Autorisez « Appareils à proximité » (Bluetooth) pour RideDash dans les réglages Android, puis réessayez.");
       e.name = 'PermissionError';
       e.cause = err;
       throw e;

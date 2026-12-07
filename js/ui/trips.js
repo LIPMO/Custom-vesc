@@ -203,7 +203,7 @@ export function initTrips(app) {
     if (!current?.gps?.length) return;
     const pts = current.gps.map(([lat, lon, , t]) => `      <trkpt lat="${lat}" lon="${lon}"><time>${new Date(t).toISOString()}</time></trkpt>`).join('\n');
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Custom VESC" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="RideDash" xmlns="http://www.topografix.com/GPX/1/1">
   <trk><name>Trajet ${esc(fmtDate(current.start))}</name><trkseg>
 ${pts}
   </trkseg></trk>
@@ -220,7 +220,7 @@ ${pts}
 
   async function exportAll() {
     const data = store.exportAll(await tripsDb.all());
-    download(`custom-vesc-sauvegarde-${stamp(Date.now())}.json`, JSON.stringify(data), 'application/json');
+    download(`ridedash-sauvegarde-${stamp(Date.now())}.json`, JSON.stringify(data), 'application/json');
   }
 
   async function importAll(file) {

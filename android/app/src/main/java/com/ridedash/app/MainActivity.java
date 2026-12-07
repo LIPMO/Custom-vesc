@@ -1,4 +1,4 @@
-package com.customvesc.app;
+package com.ridedash.app;
 
 import com.getcapacitor.BridgeActivity;
 

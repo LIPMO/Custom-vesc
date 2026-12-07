@@ -181,7 +181,7 @@ class Store extends EventTarget {
   }
 
   importAll(data) {
-    if (!data || data.app !== 'custom-vesc') throw new Error("Ce fichier n'est pas une sauvegarde Custom VESC");
+    if (!data || data.app !== 'custom-vesc') throw new Error("Ce fichier n'est pas une sauvegarde RideDash");
     if (data.settings) { this.settings = merge(DEFAULT_SETTINGS, data.settings); write('settings', this.settings); }
     if (Array.isArray(data.modes) && data.modes.length) { this.modes = data.modes; write('modes', this.modes); }
     if (data.activeModeId) this.setActiveMode(data.activeModeId);

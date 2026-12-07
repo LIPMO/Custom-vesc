@@ -1,6 +1,6 @@
 {
-  "name": "Custom VESC",
-  "short_name": "Custom VESC",
+  "name": "RideDash",
+  "short_name": "RideDash",
   "description": "Tableau de bord, modes de vitesse, trajets et diagnostic pour contrôleurs VESC.",
   "lang": "fr",
   "start_url": "./index.html",

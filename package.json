@@ -1,7 +1,7 @@
 {
   "name": "custom-vesc",
   "version": "1.0.0",
-  "description": "Application pour contrôleurs VESC (web/PWA et APK Android) : tableau de bord, modes de vitesse, trajets, diagnostic.",
+  "description": "RideDash : application pour contrôleurs VESC (web/PWA et APK Android) : tableau de bord, modes de vitesse, trajets, diagnostic.",
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,10 +1,10 @@
-# Publier Custom VESC sur Google Play
+# Publier RideDash sur Google Play
 
 Tout ce qu'il faut pour la fiche Play Store est dans ce dossier. Seule la personne propriétaire du compte développeur peut faire l'envoi : il n'existe pas de publication automatique sans ce compte.
 
 | Élément demandé par Google | Où le trouver |
 |---|---|
-| Application au format **AAB** | [`custom-vesc.aab`](https://github.com/LIPMO/Custom-vesc/releases/latest/download/custom-vesc.aab), compilé par GitHub Actions à chaque version |
+| Application au format **AAB** | [`ridedash.aab`](https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash.aab), compilé par GitHub Actions à chaque version |
 | Icône 512 × 512 | [`icone-512.png`](icone-512.png) |
 | Image de présentation 1024 × 500 | [`banniere-1024x500.jpg`](banniere-1024x500.jpg) |
 | Captures d'écran (2 à 8) | dossier [`captures/`](captures) : six en 1080 × 1920, une en paysage |
@@ -22,7 +22,7 @@ Tout ce qu'il faut pour la fiche Play Store est dans ce dossier. Seule la person
 
 Dans la Play Console : **Créer une application**.
 
-- Nom : voir « Textes de la fiche » (attention au nom, voir l'encadré à la fin).
+- Nom : RideDash (voir l'encadré « Le nom » à la fin).
 - Langue par défaut : Français (France).
 - Type : Application. Prix : Gratuite.
 - Cochez les déclarations (règles du programme, lois d'exportation des États-Unis).
@@ -55,18 +55,18 @@ Le tableau de bord de la Play Console liste les rubriques à remplir. Réponses 
 
 ## 4. Envoyer l'application et tester
 
-1. **Tester → Test interne** : créez une version, laissez Google gérer la clé de signature (« Signature d'application par Google Play », proposé par défaut), importez `custom-vesc.aab`, notes de version : « Première version ». Ajoutez votre propre adresse comme testeur et installez l'appli depuis le lien de test pour vérifier.
+1. **Tester → Test interne** : créez une version, laissez Google gérer la clé de signature (« Signature d'application par Google Play », proposé par défaut), importez `ridedash.aab`, notes de version : « Première version ». Ajoutez votre propre adresse comme testeur et installez l'appli depuis le lien de test pour vérifier.
 2. **Tester → Test fermé** : créez une version avec le même AAB, ajoutez **au moins 12 testeurs** (leurs adresses Gmail, ou un groupe Google), envoyez-leur le lien d'inscription. Ils doivent rester inscrits **14 jours**.
 3. Après les 14 jours : **Tableau de bord → Demander l'accès à la production**, répondez aux questions sur le test.
 4. **Production → Créer une version** avec l'AAB le plus récent, puis **Envoyer pour examen**. L'examen prend en général de quelques heures à quelques jours.
 
-Pour chaque mise à jour : téléchargez le dernier `custom-vesc.aab` (son numéro de version augmente automatiquement à chaque compilation) et créez une nouvelle version en production.
+Pour chaque mise à jour : téléchargez le dernier `ridedash.aab` (son numéro de version augmente automatiquement à chaque compilation) et créez une nouvelle version en production.
 
 ## Textes de la fiche
 
 **Nom de l'application** (30 caractères max) :
 ```
-Custom VESC
+RideDash
 ```
 
 **Description courte** (80 caractères max) :
@@ -76,7 +76,7 @@ Compteur, modes de vitesse et diagnostic Bluetooth pour contrôleurs VESC®
 
 **Description complète** (4000 caractères max) :
 ```
-Custom VESC transforme votre téléphone en tableau de bord pour les trottinettes, skates, vélos et véhicules électriques équipés d'un contrôleur VESC® ou compatible (Flipsky, Makerbase, Spintend, Trampa, ENNOID…). L'application se connecte en Bluetooth au module BLE du contrôleur.
+RideDash transforme votre téléphone en tableau de bord pour les trottinettes, skates, vélos et véhicules électriques équipés d'un contrôleur VESC® ou compatible (Flipsky, Makerbase, Spintend, Trampa, ENNOID…). L'application se connecte en Bluetooth au module BLE du contrôleur.
 
 COMPTEUR ET MODES DE VITESSE
 • Compteur de vitesse avec puissance instantanée et repère de la limite active
@@ -115,7 +115,7 @@ Première version : compteur, modes de vitesse, trajets, batterie, alertes et di
 
 ## À savoir
 
-> **Le nom.** « VESC » est une marque déposée. Google refuse parfois une application dont le nom reprend la marque d'un autre et peut la faire passer pour officielle. La description ci-dessus le précise (« application indépendante »), mais le plus sûr est un nom original (vérifiez sur le Play Store qu'il n'est pas déjà pris), avec « pour VESC » seulement dans la description. Le nom affiché dans l'appli et sur le téléphone se change dans `capacitor.config.json` (`appName`) et `android/app/src/main/res/values/strings.xml`.
+> **Le nom.** « RideDash » a été choisi pour ne pas reprendre la marque déposée « VESC », que la fiche cite seulement pour indiquer la compatibilité (« pour contrôleurs VESC® », avec la mention « application indépendante »). Avant de créer la fiche, cherchez « RideDash » sur le Play Store pour vérifier qu'aucune appli ne porte déjà ce nom. Pour en changer : `appName` dans `capacitor.config.json`, `android/app/src/main/res/values/strings.xml`, le titre dans `index.html` et `manifest.webmanifest`.
 
 > **Signature.** Avec la signature d'application par Google Play, Google garde la clé qui signe l'appli distribuée. La clé qui signe l'AAB sert seulement à prouver que l'envoi vient de vous (« clé d'importation »). Par défaut, c'est la clé du dépôt ; pour une clé d'importation privée, ajoutez les secrets `ANDROID_KEYSTORE_*` décrits dans le README principal avant le premier envoi.
 

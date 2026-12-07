@@ -437,7 +437,7 @@ function route() {
   const parent = el.dataset.parent;
   const tab = TABS.has(page) ? page : parent || 'more';
   $$('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
-  $('#pageTitle').textContent = el.dataset.title || 'Custom VESC';
+  $('#pageTitle').textContent = el.dataset.title || 'RideDash';
   $('#btnBack').hidden = !parent;
   document.body.classList.toggle('subpage', !!parent);
   if (page !== 'dashboard' && document.body.classList.contains('riding')) app.setRiding(false);

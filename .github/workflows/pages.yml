@@ -75,17 +75,17 @@ jobs:
         run: |
           APK=android/app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs "$APK"
-          cp "$APK" custom-vesc.apk
+          cp "$APK" ridedash.apk
           # AAB : le format demandé par Google Play
-          cp android/app/build/outputs/bundle/release/app-release.aab custom-vesc.aab
-          jarsigner -verify custom-vesc.aab | tail -1
-          ls -l custom-vesc.apk custom-vesc.aab
+          cp android/app/build/outputs/bundle/release/app-release.aab ridedash.aab
+          jarsigner -verify ridedash.aab | tail -1
+          ls -l ridedash.apk ridedash.aab
       - uses: actions/upload-artifact@v4
         with:
           name: custom-vesc-apk
           path: |
-            custom-vesc.apk
-            custom-vesc.aab
+            ridedash.apk
+            ridedash.aab
           if-no-files-found: error
 
   deploy:
@@ -111,7 +111,7 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html confidentialite.html manifest.webmanifest sw.js css js icons _site/
-          cp apk/custom-vesc.apk _site/custom-vesc.apk
+          cp apk/ridedash.apk _site/ridedash.apk
           touch _site/.nojekyll
           # Nouvelle version du cache à chaque mise en ligne : les téléphones proposent la mise à jour
           sed -i "s/custom-vesc-v1.0.0/custom-vesc-${GITHUB_SHA::7}/" _site/sw.js
@@ -132,15 +132,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v1.0.${{ github.run_number }}
         run: |
-          gh release create "$TAG" apk/custom-vesc.apk apk/custom-vesc.aab \
+          gh release create "$TAG" apk/ridedash.apk apk/ridedash.aab \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Custom VESC $TAG" \
+            --title "RideDash $TAG" \
             --latest \
             --notes "Application Android (APK) compilée automatiquement depuis ${GITHUB_SHA::7}.
 
-          Installation : téléchargez **custom-vesc.apk** sur le téléphone, ouvrez-le et autorisez l'installation d'applications de cette source si Android le demande. Au premier lancement, acceptez l'autorisation **Appareils à proximité** (Bluetooth).
+          Installation : téléchargez **ridedash.apk** sur le téléphone, ouvrez-le et autorisez l'installation d'applications de cette source si Android le demande. Au premier lancement, acceptez l'autorisation **Appareils à proximité** (Bluetooth).
 
-          Lien direct, toujours vers la dernière version : https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/custom-vesc.apk
+          Lien direct, toujours vers la dernière version : https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/ridedash.apk
 
-          **custom-vesc.aab** : le même programme au format Android App Bundle, à envoyer dans la Google Play Console (voir docs/play-store)."
+          **ridedash.aab** : le même programme au format Android App Bundle, à envoyer dans la Google Play Console (voir docs/play-store)."
