@@ -68,15 +68,18 @@ function openConnect() {
   const ble = BleTransport.isSupported() && window.isSecureContext;
   const usb = SerialTransport.isSupported() && window.isSecureContext;
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (!window.isSecureContext) notes.push("Bluetooth et USB demandent une page sécurisée (https:// ou localhost).");
+  const framed = window.self !== window.top;
+  $('#fullAppLink').hidden = !framed;
+  if (framed) notes.push("Cet aperçu bloque le Bluetooth et l'USB. Essayez le mode démo ici, ou ouvrez l'appli complète pour vous connecter et l'installer.");
+  else if (!window.isSecureContext) notes.push("Bluetooth et USB demandent une page sécurisée (https:// ou localhost).");
   else if (!BleTransport.isSupported()) {
     notes.push(ios
       ? "Sur iPhone / iPad, Safari ne gère pas le Bluetooth web : ouvrez l'appli dans le navigateur gratuit « Bluefy »."
       : 'Ce navigateur ne gère pas le Bluetooth web : utilisez Chrome, Edge ou Opera (Android, Windows, macOS, Linux).');
   }
   if (window.isSecureContext && !SerialTransport.isSupported()) notes.push("L'USB est disponible dans Chrome ou Edge sur ordinateur.");
-  $('[data-transport="ble"]').disabled = !ble;
-  $('[data-transport="usb"]').disabled = !usb;
+  $('[data-transport="ble"]').disabled = !ble || framed;
+  $('[data-transport="usb"]').disabled = !usb || framed;
   $('#supportNote').textContent = notes.join(' ');
   $('#connectDialog').showModal();
 }

@@ -1,7 +1,8 @@
-name: Tests et déploiement
+name: Compilation et mise en ligne
 
 on:
   push:
+    branches-ignore: [gh-pages]
   pull_request:
   workflow_dispatch:
 
@@ -10,6 +11,7 @@ permissions:
 
 jobs:
   test:
+    name: Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,29 +21,34 @@ jobs:
       - run: npm test
 
   deploy:
-    # Publication sur GitHub Pages depuis main uniquement
-    # (activer une fois : Settings → Pages → Source : GitHub Actions)
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    name: Mise en ligne (GitHub Pages)
+    # Publie le site depuis la branche par défaut du dépôt vers la branche gh-pages,
+    # servie par GitHub Pages sur https://<utilisateur>.github.io/Custom-vesc/
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
     needs: test
     runs-on: ubuntu-latest
     permissions:
-      pages: write
-      id-token: write
+      contents: write
     concurrency:
       group: pages
       cancel-in-progress: true
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Préparer le site
+      - name: Compiler le site
         run: |
           mkdir _site
           cp -r index.html manifest.webmanifest sw.js css js icons _site/
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          touch _site/.nojekyll
+          # Nouvelle version du cache à chaque mise en ligne : les téléphones proposent la mise à jour
+          sed -i "s/custom-vesc-v1.0.0/custom-vesc-${GITHUB_SHA::7}/" _site/sw.js
+      - name: Publier sur la branche gh-pages
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd _site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Mise en ligne ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
