@@ -60,6 +60,8 @@ Dans l'APK, le Bluetooth passe par le module natif d'Android (la vue web des app
 
 L'APK est compilé par **GitHub Actions** à chaque envoi sur la branche par défaut et publié dans les [versions (releases)](https://github.com/LIPMO/Custom-vesc/releases) du dépôt.
 
+**Google Play** : la version au format AAB, les images, les textes de la fiche et le guide pas à pas sont dans [`docs/play-store`](docs/play-store). Politique de confidentialité : <https://lipmo.github.io/Custom-vesc/confidentialite.html>.
+
 ### En ligne (navigateur)
 
 👉 **<https://lipmo.github.io/Custom-vesc/>**

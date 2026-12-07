@@ -66,21 +66,26 @@ jobs:
           else
             echo "Clé du dépôt utilisée"
           fi
-      - name: Compiler l'APK
+      - name: Compiler l'APK et l'AAB (Play Store)
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
       - name: Vérifier la signature
         run: |
           APK=android/app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs "$APK"
           cp "$APK" custom-vesc.apk
-          ls -l custom-vesc.apk
+          # AAB : le format demandé par Google Play
+          cp android/app/build/outputs/bundle/release/app-release.aab custom-vesc.aab
+          jarsigner -verify custom-vesc.aab | tail -1
+          ls -l custom-vesc.apk custom-vesc.aab
       - uses: actions/upload-artifact@v4
         with:
           name: custom-vesc-apk
-          path: custom-vesc.apk
+          path: |
+            custom-vesc.apk
+            custom-vesc.aab
           if-no-files-found: error
 
   deploy:
@@ -105,7 +110,7 @@ jobs:
       - name: Compiler le site
         run: |
           mkdir _site
-          cp -r index.html manifest.webmanifest sw.js css js icons _site/
+          cp -r index.html confidentialite.html manifest.webmanifest sw.js css js icons _site/
           cp apk/custom-vesc.apk _site/custom-vesc.apk
           touch _site/.nojekyll
           # Nouvelle version du cache à chaque mise en ligne : les téléphones proposent la mise à jour
@@ -127,7 +132,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v1.0.${{ github.run_number }}
         run: |
-          gh release create "$TAG" apk/custom-vesc.apk \
+          gh release create "$TAG" apk/custom-vesc.apk apk/custom-vesc.aab \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Custom VESC $TAG" \
@@ -136,4 +141,6 @@ jobs:
 
           Installation : téléchargez **custom-vesc.apk** sur le téléphone, ouvrez-le et autorisez l'installation d'applications de cette source si Android le demande. Au premier lancement, acceptez l'autorisation **Appareils à proximité** (Bluetooth).
 
-          Lien direct, toujours vers la dernière version : https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/custom-vesc.apk"
+          Lien direct, toujours vers la dernière version : https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/custom-vesc.apk
+
+          **custom-vesc.aab** : le même programme au format Android App Bundle, à envoyer dans la Google Play Console (voir docs/play-store)."
