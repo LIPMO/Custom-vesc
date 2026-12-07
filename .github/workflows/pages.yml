@@ -20,12 +20,76 @@ jobs:
           node-version: 22
       - run: npm test
 
-  deploy:
-    name: Mise en ligne (GitHub Pages)
-    # Publie le site depuis la branche par défaut du dépôt vers la branche gh-pages,
-    # servie par GitHub Pages sur https://<utilisateur>.github.io/Custom-vesc/
-    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+  apk:
+    name: APK Android
     needs: test
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Dépendances (Capacitor, Bluetooth natif)
+        run: npm ci
+      - name: Préparer l'appli web embarquée
+        run: node scripts/build-www.mjs
+        env:
+          APP_VERSION: ${{ env.VERSION_NAME }}
+      - name: Synchroniser le projet Android
+        run: npx cap sync android
+      - name: Clé de signature privée (facultative)
+        # Sans secrets, la clé du dépôt (android/app/custom-vesc.keystore) est utilisée.
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            {
+              echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore"
+              echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+              echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "Clé privée utilisée"
+          else
+            echo "Clé du dépôt utilisée"
+          fi
+      - name: Compiler l'APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Vérifier la signature
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs "$APK"
+          cp "$APK" custom-vesc.apk
+          ls -l custom-vesc.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: custom-vesc-apk
+          path: custom-vesc.apk
+          if-no-files-found: error
+
+  deploy:
+    name: Mise en ligne (GitHub Pages + APK)
+    # Publie le site depuis la branche par défaut du dépôt vers la branche gh-pages,
+    # servie par GitHub Pages sur https://<utilisateur>.github.io/Custom-vesc/,
+    # et l'APK dans une version (release) GitHub.
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    needs: [test, apk]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -34,13 +98,19 @@ jobs:
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: custom-vesc-apk
+          path: apk
       - name: Compiler le site
         run: |
           mkdir _site
           cp -r index.html manifest.webmanifest sw.js css js icons _site/
+          cp apk/custom-vesc.apk _site/custom-vesc.apk
           touch _site/.nojekyll
           # Nouvelle version du cache à chaque mise en ligne : les téléphones proposent la mise à jour
           sed -i "s/custom-vesc-v1.0.0/custom-vesc-${GITHUB_SHA::7}/" _site/sw.js
+          sed -i "s/APP_VERSION = '[^']*'/APP_VERSION = '1.0.${{ github.run_number }}'/" _site/js/app.js
       - name: Publier sur la branche gh-pages
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -52,3 +122,18 @@ jobs:
           git add -A
           git commit -q -m "Mise en ligne ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+      - name: Publier l'APK (version GitHub)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v1.0.${{ github.run_number }}
+        run: |
+          gh release create "$TAG" apk/custom-vesc.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Custom VESC $TAG" \
+            --latest \
+            --notes "Application Android (APK) compilée automatiquement depuis ${GITHUB_SHA::7}.
+
+          Installation : téléchargez **custom-vesc.apk** sur le téléphone, ouvrez-le et autorisez l'installation d'applications de cette source si Android le demande. Au premier lancement, acceptez l'autorisation **Appareils à proximité** (Bluetooth).
+
+          Lien direct, toujours vers la dernière version : https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/custom-vesc.apk"

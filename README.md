@@ -1,6 +1,6 @@
 # Custom VESC
 
-Application web pour les contrôleurs **VESC** et leurs dérivés modifiés (trottinettes, skates, vélos, véhicules perso). Elle se connecte en **Bluetooth** ou en **USB** et parle directement le protocole du firmware VESC. Rien à installer depuis un store : elle s'ouvre dans le navigateur et s'installe sur l'écran d'accueil (PWA, fonctionne hors ligne).
+Application pour les contrôleurs **VESC** et leurs dérivés modifiés (trottinettes, skates, vélos, véhicules perso). Elle se connecte en **Bluetooth** (ou en **USB** sur ordinateur) et parle directement le protocole du firmware VESC. Elle existe en **APK Android** et en application web (PWA, fonctionne hors ligne), avec les mêmes fonctions.
 
 <p align="center">
   <img src="docs/capture-tableau-de-bord.png" width="260" alt="Tableau de bord">
@@ -47,7 +47,20 @@ Plus de captures dans [`docs/photos`](docs/photos).
 
 ## Utiliser l'application
 
-### En ligne (recommandé pour le téléphone)
+### APK Android
+
+📱 **[Télécharger custom-vesc.apk](https://github.com/LIPMO/Custom-vesc/releases/latest/download/custom-vesc.apk)** (toujours la dernière version, aussi sur <https://lipmo.github.io/Custom-vesc/custom-vesc.apk>)
+
+1. Ouvrez le lien sur le téléphone Android (Android 7 ou plus récent) et téléchargez le fichier.
+2. Ouvrez-le. Si Android le demande, autorisez **l'installation d'applications inconnues** pour le navigateur ou l'appli Fichiers.
+3. Au premier « Connecter → Bluetooth », acceptez l'autorisation **Appareils à proximité** (sur Android 11 et moins : **Localisation**, exigée par Android pour la recherche Bluetooth). Activez le Bluetooth si l'appli le propose.
+4. Choisissez votre contrôleur dans la liste. Il est mémorisé et proposé en tête la fois suivante.
+
+Dans l'APK, le Bluetooth passe par le module natif d'Android (la vue web des applis Android ne gère pas le Bluetooth web). L'écran reste allumé pendant la connexion, le bouton retour d'Android ferme les fenêtres et revient en arrière, le mode conduite masque les barres système, et les exports (CSV, GPX, sauvegarde) ouvrent le menu de partage (Drive, e-mail, Fichiers…). Pour mettre à jour, installez simplement le nouvel APK par-dessus : réglages, modes et trajets sont conservés.
+
+L'APK est compilé par **GitHub Actions** à chaque envoi sur la branche par défaut et publié dans les [versions (releases)](https://github.com/LIPMO/Custom-vesc/releases) du dépôt.
+
+### En ligne (navigateur)
 
 👉 **<https://lipmo.github.io/Custom-vesc/>**
 
@@ -69,6 +82,7 @@ Ouvrez ensuite <http://localhost:8080>. Pour démarrer directement en démo : <h
 
 | | Bluetooth | USB |
 |---|---|---|
+| **APK Android** (Android 7+) | ✅ | — |
 | Android (Chrome, Edge, Opera, Samsung Internet) | ✅ | — |
 | Windows / macOS / Linux (Chrome, Edge) | ✅ | ✅ |
 | iPhone / iPad | ✅ avec le navigateur gratuit **Bluefy** (Safari ne gère pas le Bluetooth web) | — |
@@ -78,7 +92,7 @@ Contrôleurs : tout ce qui tourne sous firmware VESC (VESC 4.x, 6.x, 75, Flipsky
 
 ## Premiers réglages
 
-1. **Connexion** : touchez « Connecter » puis Bluetooth, USB ou Démo. Fermez VESC Tool avant : une seule appli peut être connectée au module à la fois. Avec un module BLE externe, l'UART doit être actif dans VESC Tool (*App Settings → General → App to Use : UART* ou *PPM and UART*, 115 200 bauds).
+1. **Connexion** : touchez « Connecter » puis Bluetooth, USB (ordinateur) ou Démo. Fermez VESC Tool avant : une seule appli peut être connectée au module à la fois. Avec un module BLE externe, l'UART doit être actif dans VESC Tool (*App Settings → General → App to Use : UART* ou *PPM and UART*, 115 200 bauds).
 2. **Réglages → Véhicule** : taille de roue, nombre de pôles moteur (souvent 30 pour un moteur moyeu de trottinette), rapport de réduction (1 pour un moteur moyeu). Vitesse, distance et limites des modes en dépendent.
 3. **Réglages → Batterie** : nombre de cellules en série (13S = 48 V, 16S = 60 V, 20S = 72 V…), chimie, capacité.
 4. Vérifiez la vitesse avec **Calibrer la roue avec le GPS**.
@@ -105,7 +119,7 @@ L'appli envoie au contrôleur une **configuration moteur temporaire** (`COMM_SET
 
 ## Structure du code
 
-Aucune dépendance, aucune compilation : des modules JavaScript natifs servis tels quels.
+L'appli web n'a aucune dépendance ni compilation : des modules JavaScript natifs servis tels quels. L'APK embarque ces mêmes fichiers dans un projet Android [Capacitor](https://capacitorjs.com), avec le module Bluetooth natif `@capacitor-community/bluetooth-le`.
 
 ```
 index.html              structure de toutes les pages
@@ -126,10 +140,28 @@ js/
     commands.js         identifiants et (dé)codage des commandes
     client.js           requêtes / réponses indépendantes du transport
     faults.js           codes défaut expliqués
-    transports/         ble.js (Nordic UART), serial.js (Web Serial), demo.js (simulateur)
-  ui/                   un module par écran + compteur et graphiques
-tests/                  tests du protocole et de la logique (node --test)
+    transports/         ble.js (Nordic UART), native-ble.js (Bluetooth natif de l'APK),
+                        serial.js (Web Serial), demo.js (simulateur)
+  ui/                   un module par écran + compteur, graphiques, recherche Bluetooth
+native/entry.js         pont vers les modules natifs (Bluetooth, partage, écran allumé…)
+scripts/build-www.mjs   prépare www/ (appli + pont natif) pour l'APK
+capacitor.config.json   configuration de l'appli Android
+android/                projet Android (Gradle)
+tests/                  tests du protocole, de la logique et du Bluetooth natif (node --test)
 ```
+
+### Compiler l'APK soi-même
+
+Il faut Node 22, le JDK 21 et le SDK Android (Android Studio) :
+
+```bash
+npm ci
+npm run android                        # prépare www/ et synchronise le projet Android
+cd android && ./gradlew assembleRelease
+# → android/app/build/outputs/apk/release/app-release.apk
+```
+
+L'APK est signé avec la clé du dépôt (`android/app/custom-vesc.keystore`), pour que chaque version s'installe par-dessus la précédente. Cette clé étant publique, n'importe qui peut signer un APK avec : installez l'APK uniquement depuis ce dépôt. Pour une clé privée, ajoutez dans les secrets GitHub du dépôt `ANDROID_KEYSTORE_BASE64` (fichier keystore en base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` et `ANDROID_KEY_PASSWORD` : le workflow l'utilisera (il faudra alors désinstaller une fois l'ancienne version).
 
 ## Tests
 
@@ -137,4 +169,4 @@ tests/                  tests du protocole et de la logique (node --test)
 npm test
 ```
 
-Les tests couvrent les trames et le CRC, l'encodage des valeurs, la commande de configuration temporaire, les conversions, la batterie, la logique des modes et des trajets, et un échange complet avec le contrôleur simulé (version, valeurs, mode, terminal, CAN).
+Les tests couvrent les trames et le CRC, l'encodage des valeurs, la commande de configuration temporaire, les conversions, la batterie, la logique des modes et des trajets, un échange complet avec le contrôleur simulé (version, valeurs, mode, terminal, CAN) et le transport Bluetooth natif de l'APK (découpage en paquets de 20 octets, reconnexion, appareil non VESC refusé).

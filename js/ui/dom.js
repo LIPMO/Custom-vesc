@@ -63,6 +63,13 @@ export function confirmDialog({ title, text = '', okLabel = 'Confirmer', danger 
 }
 
 export function download(filename, content, mime = 'application/octet-stream') {
+  // Dans l'APK Android : enregistrement puis menu de partage (Drive, e-mail, Fichiers…)
+  const native = window.CustomVescNative;
+  if (native?.shareFile) {
+    return native.shareFile(filename, content).catch((err) => {
+      toast({ level: 'danger', title: 'Export impossible', message: err?.message || String(err) });
+    });
+  }
   const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

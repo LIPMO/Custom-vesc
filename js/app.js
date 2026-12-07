@@ -3,6 +3,7 @@ import { VescClient, TimeoutError } from './vesc/client.js';
 import { BleTransport } from './vesc/transports/ble.js';
 import { SerialTransport } from './vesc/transports/serial.js';
 import { DemoTransport } from './vesc/transports/demo.js';
+import { NativeBleTransport } from './vesc/transports/native-ble.js';
 import { store } from './store.js';
 import { Telemetry } from './telemetry.js';
 import { Alerts, unlockAudio } from './alerts.js';
@@ -16,9 +17,22 @@ import { initLive } from './ui/live.js';
 import { initTrips } from './ui/trips.js';
 import { initTools } from './ui/tools.js';
 import { initSettings } from './ui/settings.js';
+import { pickBleDevice } from './ui/blescan.js';
 import { speedUnit, distUnit, tempUnit, consumptionUnit, fmt, toDist } from './units.js';
 
 export const APP_VERSION = '1.0.0';
+
+// Dans l'APK Android : chargement du pont vers les modules natifs (Bluetooth, partage…)
+const NATIVE = !!window.Capacitor?.isNativePlatform?.();
+if (NATIVE) {
+  try {
+    await import('./native.js');
+  } catch (err) {
+    console.error('Pont natif indisponible', err);
+  }
+}
+const native = window.CustomVescNative || null;
+document.body.classList.toggle('native', !!native);
 
 const client = new VescClient();
 const telemetry = new Telemetry(client, store);
@@ -65,19 +79,22 @@ function setConnState(state, name = app.transportName) {
 function openConnect() {
   unlockAudio();
   const notes = [];
-  const ble = BleTransport.isSupported() && window.isSecureContext;
-  const usb = SerialTransport.isSupported() && window.isSecureContext;
+  const ble = native ? NativeBleTransport.isSupported() : BleTransport.isSupported() && window.isSecureContext;
+  const usb = !native && SerialTransport.isSupported() && window.isSecureContext;
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const framed = window.self !== window.top;
+  const framed = !native && window.self !== window.top;
   $('#fullAppLink').hidden = !framed;
-  if (framed) notes.push("Cet aperçu bloque le Bluetooth et l'USB. Essayez le mode démo ici, ou ouvrez l'appli complète pour vous connecter et l'installer.");
+  $('[data-transport="usb"]').hidden = !!native;
+  if (native) {
+    if (!ble) notes.push('Module Bluetooth natif indisponible : réinstallez l\'application.');
+  } else if (framed) notes.push("Cet aperçu bloque le Bluetooth et l'USB. Essayez le mode démo ici, ou ouvrez l'appli complète pour vous connecter et l'installer.");
   else if (!window.isSecureContext) notes.push("Bluetooth et USB demandent une page sécurisée (https:// ou localhost).");
   else if (!BleTransport.isSupported()) {
     notes.push(ios
       ? "Sur iPhone / iPad, Safari ne gère pas le Bluetooth web : ouvrez l'appli dans le navigateur gratuit « Bluefy »."
       : 'Ce navigateur ne gère pas le Bluetooth web : utilisez Chrome, Edge ou Opera (Android, Windows, macOS, Linux).');
   }
-  if (window.isSecureContext && !SerialTransport.isSupported()) notes.push("L'USB est disponible dans Chrome ou Edge sur ordinateur.");
+  if (!native && window.isSecureContext && !SerialTransport.isSupported()) notes.push("L'USB est disponible dans Chrome ou Edge sur ordinateur.");
   $('[data-transport="ble"]').disabled = !ble || framed;
   $('[data-transport="usb"]').disabled = !usb || framed;
   $('#supportNote').textContent = notes.join(' ');
@@ -89,7 +106,17 @@ async function connect(kind) {
   unlockAudio();
   const c = store.settings.connection;
   let transport;
-  if (kind === 'ble') transport = new BleTransport({ acceptAllDevices: c.acceptAllBle, autoReconnect: c.autoReconnect });
+  if (kind === 'ble' && native) {
+    let device;
+    try {
+      device = await pickBleDevice({ showAllDevices: c.acceptAllBle });
+    } catch (err) {
+      toast({ level: 'danger', title: 'Bluetooth indisponible', message: friendlyError(err) });
+      return;
+    }
+    if (!device) return; // recherche annulée
+    transport = new NativeBleTransport({ device, autoReconnect: c.autoReconnect });
+  } else if (kind === 'ble') transport = new BleTransport({ acceptAllDevices: c.acceptAllBle, autoReconnect: c.autoReconnect });
   else if (kind === 'usb') transport = new SerialTransport();
   else transport = new DemoTransport();
 
@@ -98,7 +125,7 @@ async function connect(kind) {
     await client.connect(transport);
   } catch (err) {
     setConnState('disconnected', '');
-    if (err?.name === 'NotFoundError' || err?.name === 'AbortError') return; // sélection annulée
+    if (err?.name === 'NotFoundError' || err?.name === 'AbortError' || /cancel/i.test(err?.message || '')) return; // sélection annulée
     toast({ level: 'danger', title: 'Connexion impossible', message: friendlyError(err) });
     return;
   }
@@ -107,6 +134,9 @@ async function connect(kind) {
 
 function friendlyError(err) {
   const msg = err?.message || String(err);
+  if (native && /timeout|timed out|connection failed|status 133|gatt/i.test(msg)) {
+    return "L'appareil ne répond pas. Rapprochez-vous, vérifiez qu'il est allumé et qu'il n'est pas déjà connecté à une autre appli (VESC Tool…).";
+  }
   if (err?.name === 'NetworkError') return "L'appareil ne répond pas. Rapprochez-vous et vérifiez qu'il n'est pas déjà connecté à une autre appli (VESC Tool…).";
   if (err?.name === 'SecurityError') {
     return window.self !== window.top
@@ -317,8 +347,16 @@ function updateGps() {
 // ------------------------------------------------------------ Écran : veille, mode conduite, thème
 
 let wakeLock = null;
+let nativeAwake = false;
 async function updateWakeLock() {
   const want = app.connState !== 'disconnected' && store.settings.display.keepAwake && document.visibilityState === 'visible';
+  if (native) {
+    if (want !== nativeAwake) {
+      nativeAwake = want;
+      native.keepAwake(want);
+    }
+    return;
+  }
   if (want && !wakeLock && 'wakeLock' in navigator) {
     try {
       wakeLock = await navigator.wakeLock.request('screen');
@@ -338,6 +376,13 @@ window.addEventListener('pagehide', () => telemetry.persist());
 
 app.setRiding = async (on) => {
   document.body.classList.toggle('riding', on);
+  if (native) {
+    // La WebView ne gère pas le plein écran web : on masque les barres système
+    if (on && app.page !== 'dashboard') location.hash = '#/dashboard';
+    if (on) window.scrollTo(0, 0);
+    native.fullscreen(on);
+    return;
+  }
   if (on) {
     if (app.page !== 'dashboard') location.hash = '#/dashboard';
     window.scrollTo(0, 0);
@@ -356,6 +401,7 @@ function applyTheme() {
   const theme = t === 'auto' ? (darkQuery.matches ? 'light' : 'dark') : t;
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f2f4f9' : '#0a0e17';
+  native?.barsStyle(theme);
 }
 darkQuery.addEventListener?.('change', applyTheme);
 
@@ -411,15 +457,15 @@ $('#brand').addEventListener('click', () => { if (!document.body.classList.conta
 function renderAbout() {
   const secure = window.isSecureContext;
   const items = [
-    [secure && BleTransport.isSupported(), 'Bluetooth (BLE)'],
-    [secure && SerialTransport.isSupported(), 'USB (Web Serial)'],
+    [native ? NativeBleTransport.isSupported() : secure && BleTransport.isSupported(), 'Bluetooth (BLE)'],
+    ...(native ? [] : [[secure && SerialTransport.isSupported(), 'USB (Web Serial)']]),
     [Gps.isSupported(), 'GPS (trace et calibration)'],
-    ['wakeLock' in navigator, "Écran toujours allumé"],
+    [!!native || 'wakeLock' in navigator, "Écran toujours allumé"],
     [true, 'Mode démo'],
   ];
   $('#compatList').innerHTML = items.map(([ok, label]) => `<li><span class="${ok ? 'ok' : 'ko'}">${ok ? '✓' : '✗'}</span> ${esc(label)}${ok ? '' : ' — non disponible sur ce navigateur'}</li>`).join('')
     + '<li>Contrôleurs : VESC 4.x / 6.x / 75, Flipsky, Makerbase, Spintend, Trampa, ENNOID, VESC Express… (firmware VESC)</li>';
-  $('#appVersion').textContent = `Version ${APP_VERSION}`;
+  $('#appVersion').textContent = `Version ${APP_VERSION}${native ? ' · application Android' : ''}`;
 }
 
 let installPrompt = null;
@@ -437,7 +483,7 @@ $('#btnInstall').addEventListener('click', async () => {
 });
 
 let reloadOnUpdate = false;
-if ('serviceWorker' in navigator && window.isSecureContext && !new URLSearchParams(location.search).has('nosw')) {
+if (!native && 'serviceWorker' in navigator && window.isSecureContext && !new URLSearchParams(location.search).has('nosw')) {
   navigator.serviceWorker.register('sw.js').then((reg) => {
     reg.addEventListener('updatefound', () => {
       const sw = reg.installing;
@@ -456,6 +502,22 @@ if ('serviceWorker' in navigator && window.isSecureContext && !new URLSearchPara
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (reloadOnUpdate) { reloadOnUpdate = false; location.reload(); }
   });
+}
+
+// ------------------------------------------------------------ Bouton retour Android (APK)
+
+if (native) {
+  native.onBack(() => {
+    const open = [...document.querySelectorAll('dialog[open]')].pop();
+    if (open) { open.close(); return; }
+    if (document.body.classList.contains('riding')) { app.setRiding(false); return; }
+    const parent = $(`.page[data-page="${app.page}"]`)?.dataset.parent;
+    if (parent) { location.hash = `#/${parent}`; return; }
+    if (app.page !== 'dashboard') { location.hash = '#/dashboard'; return; }
+    telemetry.persist();
+    native.exit();
+  });
+  native.onResume(() => { updateWakeLock(); app.emit('page', app.page); });
 }
 
 // ------------------------------------------------------------ Démarrage

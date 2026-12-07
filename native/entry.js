@@ -1,0 +1,58 @@
+// Pont vers les modules natifs Android (Capacitor), regroupé dans www/js/native.js
+// par scripts/build-www.mjs. Il n'est chargé que dans l'APK.
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { BleClient } from '@capacitor-community/bluetooth-le';
+import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+import { App } from '@capacitor/app';
+import { KeepAwake } from '@capacitor-community/keep-awake';
+
+async function shareFile(filename, content) {
+  const safe = filename.replace(/[^\w.-]+/g, '_');
+  let data;
+  let encoding;
+  if (content instanceof Blob) {
+    const buf = new Uint8Array(await content.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    data = btoa(bin);
+  } else {
+    data = String(content);
+    encoding = Encoding.UTF8;
+  }
+  const { uri } = await Filesystem.writeFile({ path: safe, data, directory: Directory.Cache, encoding });
+  try {
+    await Share.share({ title: safe, files: [uri] });
+  } catch (err) {
+    if (!/cancel/i.test(err?.message || '')) throw err;
+  }
+}
+
+window.CustomVescNative = {
+  platform: Capacitor.getPlatform(),
+  BleClient,
+  shareFile,
+  onBack(handler) { return App.addListener('backButton', handler); },
+  onResume(handler) { return App.addListener('resume', handler); },
+  async keepAwake(on) {
+    try {
+      if (on) await KeepAwake.keepAwake();
+      else await KeepAwake.allowSleep();
+    } catch { /* non disponible */ }
+  },
+  async fullscreen(on) {
+    try {
+      if (on) await SystemBars.hide();
+      else await SystemBars.show();
+    } catch { /* non disponible */ }
+  },
+  async barsStyle(theme) {
+    try {
+      await SystemBars.setStyle({ style: theme === 'light' ? SystemBarsStyle.Light : SystemBarsStyle.Dark });
+    } catch { /* non disponible */ }
+  },
+  exit() { return App.exitApp(); },
+  async version() {
+    try { return await App.getInfo(); } catch { return null; }
+  },
+};

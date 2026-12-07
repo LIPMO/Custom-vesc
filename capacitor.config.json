@@ -1,0 +1,23 @@
+{
+  "appId": "com.customvesc.app",
+  "appName": "Custom VESC",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0a0e17",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "BluetoothLe": {
+      "displayStrings": {
+        "scanning": "Recherche…",
+        "cancel": "Annuler",
+        "availableDevices": "Appareils disponibles",
+        "noDeviceFound": "Aucun appareil trouvé"
+      }
+    },
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "css"
+    }
+  }
+}

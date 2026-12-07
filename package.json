@@ -1,11 +1,24 @@
 {
   "name": "custom-vesc",
   "version": "1.0.0",
-  "description": "Application web (PWA) pour contrôleurs VESC : tableau de bord, modes de vitesse, trajets, diagnostic.",
+  "description": "Application pour contrôleurs VESC (web/PWA et APK Android) : tableau de bord, modes de vitesse, trajets, diagnostic.",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "build:www": "node scripts/build-www.mjs",
+    "android": "node scripts/build-www.mjs && npx cap sync android"
+  },
+  "devDependencies": {
+    "@capacitor-community/bluetooth-le": "^8.4.0",
+    "@capacitor-community/keep-awake": "^8.0.1",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/share": "^8.0.3",
+    "esbuild": "^0.28.2"
   }
 }

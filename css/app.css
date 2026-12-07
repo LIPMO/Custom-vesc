@@ -368,6 +368,17 @@ dialog::backdrop { background: rgba(3, 6, 12, .6); backdrop-filter: blur(2px); }
 .support-note { margin-top: 14px; font-size: 13px; color: var(--muted); }
 .support-note:empty { display: none; }
 .full-app-link { margin-top: 12px; }
+.scan-status { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+.scan-status.done .spinner { display: none; }
+#bleDeviceList:empty { display: none; }
+#bleDeviceList .li-side small { color: var(--muted); }
+.list-item.last-used { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.scan-all { margin-top: 14px; display: flex; }
+.signal { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+.signal i { width: 3px; background: var(--line); border-radius: 1px; }
+.signal i:nth-child(1) { height: 25%; } .signal i:nth-child(2) { height: 50%; } .signal i:nth-child(3) { height: 75%; } .signal i:nth-child(4) { height: 100%; }
+.signal i.on { background: var(--ok); }
+body.native .web-only { display: none !important; }
 .prose a b { color: var(--accent); }
 
 /* ------------------------------------------------------------ Listes & stats */

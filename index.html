@@ -83,7 +83,7 @@
         <div class="card connect-cta" id="connectCta">
           <div>
             <h2>Aucun contrôleur connecté</h2>
-            <p>Connectez votre VESC en Bluetooth ou en USB, ou essayez le mode démo.</p>
+            <p>Connectez votre VESC en Bluetooth<span class="web-only"> ou en USB</span>, ou essayez le mode démo.</p>
           </div>
           <button class="btn primary" data-action="connect"><svg><use href="#i-bt"/></svg>Se connecter</button>
         </div>
@@ -448,6 +448,8 @@
           <h4>Installer sur le téléphone</h4>
           <p>Dans Chrome : menu ⋮ puis <b>Ajouter à l'écran d'accueil</b> (ou <b>Installer l'application</b>). L'appli fonctionne ensuite hors ligne, en plein écran.</p>
           <button class="btn block" id="btnInstall" hidden><svg><use href="#i-download"/></svg>Installer l'application</button>
+          <p class="web-only">Sur Android, l'application existe aussi en <b>APK</b> à installer directement :</p>
+          <a class="btn block web-only" id="apkLink" href="https://github.com/LIPMO/Custom-vesc/releases/latest/download/custom-vesc.apk" rel="noopener"><svg><use href="#i-download"/></svg>Télécharger l'APK Android</a>
           <p>Adresse de l'appli : <a href="https://lipmo.github.io/Custom-vesc/" target="_blank" rel="noopener"><b>lipmo.github.io/Custom-vesc</b></a></p>
           <h4>Conseils</h4>
           <ul>
@@ -489,6 +491,14 @@
     </div>
     <p class="support-note" id="supportNote"></p>
     <a class="btn primary block full-app-link" id="fullAppLink" href="https://lipmo.github.io/Custom-vesc/" target="_blank" rel="noopener" hidden>Ouvrir l'appli complète (Bluetooth, installation)</a>
+  </dialog>
+
+  <dialog id="bleScanDialog" class="sheet">
+    <div class="sheet-head"><h2>Appareils Bluetooth</h2><button class="icon-btn" data-close aria-label="Fermer"><svg><use href="#i-x"/></svg></button></div>
+    <p class="scan-status" id="bleScanStatus"><span class="spinner"></span><span>Recherche des contrôleurs à proximité…</span></p>
+    <div class="list" id="bleDeviceList"></div>
+    <label class="inline-check scan-all"><input type="checkbox" id="bleShowAll"> Afficher tous les appareils Bluetooth</label>
+    <p class="support-note">Allumez le contrôleur et fermez VESC Tool : un module ne peut être connecté qu'à une seule appli à la fois.</p>
   </dialog>
 
   <dialog id="modeDialog" class="sheet">

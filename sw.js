@@ -26,6 +26,7 @@ const ASSETS = [
   './js/ui/live.js',
   './js/ui/modes.js',
   './js/ui/settings.js',
+  './js/ui/blescan.js',
   './js/ui/tools.js',
   './js/ui/trips.js',
   './js/vesc/buffer.js',
@@ -35,6 +36,7 @@ const ASSETS = [
   './js/vesc/packet.js',
   './js/vesc/transports/ble.js',
   './js/vesc/transports/demo.js',
+  './js/vesc/transports/native-ble.js',
   './js/vesc/transports/serial.js',
 ];
 
