@@ -1,0 +1,474 @@
+// Point d'entrée : connexion, navigation, application des modes, verrouillage.
+import { VescClient, TimeoutError } from './vesc/client.js';
+import { BleTransport } from './vesc/transports/ble.js';
+import { SerialTransport } from './vesc/transports/serial.js';
+import { DemoTransport } from './vesc/transports/demo.js';
+import { store } from './store.js';
+import { Telemetry } from './telemetry.js';
+import { Alerts, unlockAudio } from './alerts.js';
+import { Gps } from './gps.js';
+import { modeToMcconf } from './modes.js';
+import { faultInfo } from './vesc/faults.js';
+import { $, $$, toast, wireDialogs, icon, esc, confirmDialog } from './ui/dom.js';
+import { initDashboard } from './ui/dashboard.js';
+import { initModes } from './ui/modes.js';
+import { initLive } from './ui/live.js';
+import { initTrips } from './ui/trips.js';
+import { initTools } from './ui/tools.js';
+import { initSettings } from './ui/settings.js';
+import { speedUnit, distUnit, tempUnit, consumptionUnit, fmt, toDist } from './units.js';
+
+export const APP_VERSION = '1.0.0';
+
+const client = new VescClient();
+const telemetry = new Telemetry(client, store);
+const gps = new Gps();
+
+const app = {
+  store, client, telemetry, gps,
+  events: new EventTarget(),
+  fw: null,
+  connState: 'disconnected',
+  transportName: '',
+  pendingModeId: null,
+  page: 'dashboard',
+  get connected() { return this.connState === 'connected'; },
+  isPage(p) { return this.page === p && document.visibilityState === 'visible'; },
+  emit(type, detail) { this.events.dispatchEvent(new CustomEvent(type, { detail })); },
+};
+
+const alerts = new Alerts(store, (n) => toast(n));
+app.alerts = alerts;
+
+// ------------------------------------------------------------ Connexion
+
+function setConnState(state, name = app.transportName) {
+  app.connState = state;
+  app.transportName = name;
+  const pill = $('#connPill');
+  pill.dataset.state = state;
+  const label = {
+    disconnected: 'Connecter',
+    connecting: 'Connexion…',
+    reconnecting: 'Reconnexion…',
+    connected: name || 'Connecté',
+  }[state];
+  pill.querySelector('.label').textContent = label;
+  document.body.classList.toggle('connected', state === 'connected' || state === 'reconnecting');
+  $('#reconnectBanner').hidden = state !== 'reconnecting';
+  if (state !== 'connected') $('#staleBanner').hidden = true;
+  app.emit('connection', { state });
+  updateWakeLock();
+  updateGps();
+}
+
+function openConnect() {
+  unlockAudio();
+  const notes = [];
+  const ble = BleTransport.isSupported() && window.isSecureContext;
+  const usb = SerialTransport.isSupported() && window.isSecureContext;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!window.isSecureContext) notes.push("Bluetooth et USB demandent une page sécurisée (https:// ou localhost).");
+  else if (!BleTransport.isSupported()) {
+    notes.push(ios
+      ? "Sur iPhone / iPad, Safari ne gère pas le Bluetooth web : ouvrez l'appli dans le navigateur gratuit « Bluefy »."
+      : 'Ce navigateur ne gère pas le Bluetooth web : utilisez Chrome, Edge ou Opera (Android, Windows, macOS, Linux).');
+  }
+  if (window.isSecureContext && !SerialTransport.isSupported()) notes.push("L'USB est disponible dans Chrome ou Edge sur ordinateur.");
+  $('[data-transport="ble"]').disabled = !ble;
+  $('[data-transport="usb"]').disabled = !usb;
+  $('#supportNote').textContent = notes.join(' ');
+  $('#connectDialog').showModal();
+}
+
+async function connect(kind) {
+  $('#connectDialog').close();
+  unlockAudio();
+  const c = store.settings.connection;
+  let transport;
+  if (kind === 'ble') transport = new BleTransport({ acceptAllDevices: c.acceptAllBle, autoReconnect: c.autoReconnect });
+  else if (kind === 'usb') transport = new SerialTransport();
+  else transport = new DemoTransport();
+
+  setConnState('connecting', '');
+  try {
+    await client.connect(transport);
+  } catch (err) {
+    setConnState('disconnected', '');
+    if (err?.name === 'NotFoundError' || err?.name === 'AbortError') return; // sélection annulée
+    toast({ level: 'danger', title: 'Connexion impossible', message: friendlyError(err) });
+    return;
+  }
+  await onConnected(true);
+}
+
+function friendlyError(err) {
+  const msg = err?.message || String(err);
+  if (err?.name === 'NetworkError') return "L'appareil ne répond pas. Rapprochez-vous et vérifiez qu'il n'est pas déjà connecté à une autre appli (VESC Tool…).";
+  if (err?.name === 'SecurityError') return 'Accès refusé par le navigateur.';
+  if (err?.name === 'InvalidStateError') return 'Le port est déjà utilisé par une autre application.';
+  return msg;
+}
+
+async function onConnected(first) {
+  setConnState('connected', client.transport?.name || 'VESC');
+
+  app.fw = null;
+  for (let i = 0; i < 3 && !app.fw && client.connected; i++) {
+    try {
+      app.fw = await client.getFwVersion();
+    } catch { /* nouvel essai */ }
+  }
+  app.emit('fw', app.fw);
+  if (!client.connected) return;
+
+  telemetry.start();
+  if (first) {
+    toast({
+      level: app.fw ? 'ok' : 'warn',
+      title: app.fw ? `Connecté à ${app.transportName}` : 'Liaison établie, mais le VESC ne répond pas',
+      message: app.fw ? `Firmware ${app.fw.version}${app.fw.hwName ? ` · ${app.fw.hwName}` : ''}` : 'Vérifiez que le contrôleur est allumé et que le module est bien configuré (UART, 115200 bauds).',
+    });
+  }
+
+  if (store.settings.connection.autoScanCan || store.settings.telemetry.canPoll) {
+    if (!store.settings.telemetry.canIds.length || store.settings.connection.autoScanCan) await scanCan({ silent: true });
+  }
+
+  try {
+    if (store.locked) await sendMode(store.activeMode, true);
+    else if (store.settings.connection.reapplyMode) await sendMode(store.activeMode, false);
+  } catch (err) {
+    toast({ level: 'warn', title: store.locked ? "Le verrou n'a pas pu être appliqué" : "Le mode n'a pas pu être appliqué", message: err.message });
+  }
+}
+
+client.addEventListener('status', (e) => {
+  const { status } = e.detail;
+  if (status === 'reconnecting') {
+    setConnState('reconnecting');
+  } else if (status === 'connected' && app.connState === 'reconnecting') {
+    toast({ level: 'ok', title: 'Reconnecté' });
+    onConnected(false);
+  } else if (status === 'disconnected' && app.connState !== 'disconnected') {
+    telemetry.stop();
+    const wasConnected = app.connState === 'connected' || app.connState === 'reconnecting';
+    setConnState('disconnected', '');
+    if (wasConnected && !app.userDisconnect) toast({ level: 'warn', title: 'Contrôleur déconnecté' });
+    app.userDisconnect = false;
+  }
+});
+
+async function disconnect() {
+  app.userDisconnect = true;
+  telemetry.stop();
+  await client.disconnect();
+  setConnState('disconnected', '');
+}
+app.disconnect = disconnect;
+
+$('#connPill').addEventListener('click', async () => {
+  if (app.connState === 'disconnected') openConnect();
+  else if (app.connState === 'connecting') { /* patience */ } else {
+    if (await confirmDialog({ title: `Se déconnecter de ${app.transportName} ?`, okLabel: 'Déconnecter' })) disconnect();
+  }
+});
+$$('[data-action="connect"]').forEach((b) => b.addEventListener('click', openConnect));
+$$('.connect-option').forEach((b) => b.addEventListener('click', () => connect(b.dataset.transport)));
+
+telemetry.addEventListener('stale', (e) => { $('#staleBanner').hidden = !e.detail; });
+telemetry.addEventListener('sample', (e) => {
+  const s = e.detail;
+  alerts.check(s);
+  const banner = $('#faultBanner');
+  if (s.fault) {
+    const f = faultInfo(s.fault);
+    $('#faultTitle').textContent = `Défaut : ${f.label}`;
+    $('#faultHelp').textContent = f.help;
+  }
+  banner.hidden = !s.fault;
+});
+
+// ------------------------------------------------------------ Modes et verrou
+
+async function sendMode(mode, lock) {
+  const { opts, setup } = modeToMcconf(mode, store.settings, { lock });
+  try {
+    await client.setMcconfTemp(opts, setup);
+  } catch (err) {
+    if (!(err instanceof TimeoutError) || !client.connected) throw err;
+    await client.setMcconfTemp(opts, setup); // un second essai (BLE parfois capricieux)
+  }
+}
+
+app.applyMode = async (id, { force = false } = {}) => {
+  const mode = store.modes.find((m) => m.id === id);
+  if (!mode || app.pendingModeId) return false;
+  if (store.locked) {
+    toast({ level: 'warn', title: 'Véhicule verrouillé', message: "Déverrouillez-le d'abord." });
+    return false;
+  }
+  if (id === store.activeModeId && !force && app.connected) {
+    // déjà actif : on le renvoie quand même (utile après un redémarrage du VESC)
+  }
+  if (!app.connected) {
+    store.setActiveMode(id);
+    toast({ level: 'info', title: `Mode ${mode.name} sélectionné`, message: 'Il sera appliqué à la connexion.' });
+    return true;
+  }
+  app.pendingModeId = id;
+  app.emit('pending');
+  try {
+    await sendMode(mode, false);
+    store.setActiveMode(id);
+    if (navigator.vibrate && store.settings.alerts.vibrate) navigator.vibrate(30);
+    toast({ level: 'ok', title: `Mode ${mode.name} activé`, timeout: 1800 });
+    return true;
+  } catch (err) {
+    toast({
+      level: 'danger', title: `Mode ${mode.name} non appliqué`,
+      message: err instanceof TimeoutError ? "Le contrôleur n'a pas confirmé (firmware trop ancien ou liaison faible)." : err.message,
+    });
+    return false;
+  } finally {
+    app.pendingModeId = null;
+    app.emit('pending');
+  }
+};
+
+app.toggleLock = async () => {
+  const want = !store.locked;
+  if (want && !app.connected) {
+    toast({ level: 'warn', title: 'Connectez le contrôleur pour le verrouiller' });
+    return;
+  }
+  try {
+    if (app.connected) await sendMode(store.activeMode, want);
+    store.setLocked(want);
+    toast({ level: want ? 'warn' : 'ok', title: want ? 'Véhicule verrouillé' : 'Véhicule déverrouillé', message: want ? "L'accélérateur est désactivé." : `Mode ${store.activeMode.name}` });
+  } catch (err) {
+    toast({ level: 'danger', title: 'Échec', message: err.message });
+  }
+};
+
+function renderLock() {
+  const locked = store.locked;
+  const top = $('#btnLockTop');
+  top.innerHTML = icon(locked ? 'lock' : 'unlock');
+  top.classList.toggle('locked', locked);
+  for (const id of ['#btnLockDash', '#btnLockModes']) {
+    const b = $(id);
+    b.innerHTML = `${icon(locked ? 'unlock' : 'lock')}<span>${locked ? 'Déverrouiller' : 'Verrouiller'}</span>`;
+    b.classList.toggle('active-lock', locked);
+  }
+}
+$('#btnLockTop').addEventListener('click', () => app.toggleLock());
+
+// ------------------------------------------------------------ CAN
+
+app.scanCan = async ({ silent = false } = {}) => {
+  if (!app.connected) {
+    if (!silent) toast({ level: 'warn', title: 'Non connecté' });
+    return;
+  }
+  const btn = $('#btnScanCan');
+  btn.disabled = true;
+  $('#canInfo').textContent = 'Scan du bus CAN en cours…';
+  try {
+    const ids = (await client.pingCan()).filter((id) => id !== client.localControllerId);
+    store.set('telemetry.canIds', ids);
+    $('#canInfo').textContent = ids.length ? `${ids.length} contrôleur(s) trouvé(s) sur le bus CAN.` : 'Aucun autre contrôleur sur le bus CAN.';
+    if (!silent) toast({ level: 'info', title: ids.length ? `CAN : ${ids.join(', ')}` : 'Aucun contrôleur CAN' });
+  } catch (err) {
+    $('#canInfo').textContent = 'Le scan CAN a échoué (pas de bus CAN ou firmware trop ancien).';
+    if (!silent) toast({ level: 'warn', title: 'Scan CAN impossible', message: err.message });
+  } finally {
+    btn.disabled = false;
+    app.emit('can');
+  }
+};
+
+// ------------------------------------------------------------ Trajets
+
+app.newTrip = async () => {
+  const saved = await telemetry.newTrip();
+  const u = store.settings.units;
+  toast(saved
+    ? { level: 'ok', title: 'Trajet enregistré', message: `${fmt(toDist(saved.distanceM / 1000, u), 2)} ${distUnit(u)} — un nouveau trajet commence.` }
+    : { level: 'info', title: 'Nouveau trajet', message: 'Le précédent était trop court pour être enregistré.' });
+};
+
+// ------------------------------------------------------------ GPS
+
+function onGpsPosition(e) { telemetry.addGps(e.detail); }
+gps.addEventListener('position', onGpsPosition);
+function updateGps() {
+  if (store.settings.gps.record && app.connected) gps.acquire('trip');
+  else gps.release('trip');
+}
+
+// ------------------------------------------------------------ Écran : veille, mode conduite, thème
+
+let wakeLock = null;
+async function updateWakeLock() {
+  const want = app.connState !== 'disconnected' && store.settings.display.keepAwake && document.visibilityState === 'visible';
+  if (want && !wakeLock && 'wakeLock' in navigator) {
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } catch { /* refusé (économie d'énergie…) */ }
+  } else if (!want && wakeLock) {
+    wakeLock.release().catch(() => {});
+    wakeLock = null;
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  updateWakeLock();
+  if (document.visibilityState === 'hidden') telemetry.persist();
+  else app.emit('page', app.page);
+});
+window.addEventListener('pagehide', () => telemetry.persist());
+
+app.setRiding = async (on) => {
+  document.body.classList.toggle('riding', on);
+  if (on) {
+    if (app.page !== 'dashboard') location.hash = '#/dashboard';
+    window.scrollTo(0, 0);
+    try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); } catch { /* iOS */ }
+  } else if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+};
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) document.body.classList.remove('riding');
+});
+
+const darkQuery = window.matchMedia('(prefers-color-scheme: light)');
+function applyTheme() {
+  const t = store.settings.display.theme;
+  const theme = t === 'auto' ? (darkQuery.matches ? 'light' : 'dark') : t;
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f2f4f9' : '#0a0e17';
+}
+darkQuery.addEventListener?.('change', applyTheme);
+
+function applyUnits() {
+  const u = store.settings.units;
+  $$('.u-speed').forEach((e) => { e.textContent = speedUnit(u); });
+  $$('.u-dist').forEach((e) => { e.textContent = distUnit(u); });
+  $$('.u-temp').forEach((e) => { e.textContent = tempUnit(u); });
+  $$('.u-cons').forEach((e) => { e.textContent = consumptionUnit(u); });
+}
+
+store.addEventListener('change', (e) => {
+  const w = e.detail.what;
+  if (w === 'locked' || w === 'all') renderLock();
+  if (w.startsWith('settings.display') || w === 'all') { applyTheme(); updateWakeLock(); }
+  if (w.startsWith('settings.units') || w === 'all') applyUnits();
+  if (w.startsWith('settings.gps')) updateGps();
+  if (w === 'settings.vehicle.motorPoles' || w === 'settings.vehicle.gearRatio' || w === 'settings.vehicle.wheelDiameterMm' || w === 'settings.modeOptions.method') {
+    // les limites ERPM dépendent du véhicule : on réapplique le mode actif
+    if (app.connected && !store.locked && store.settings.modeOptions.method === 'erpm') sendMode(store.activeMode, false).catch(() => {});
+  }
+});
+
+// ------------------------------------------------------------ Navigation
+
+const TABS = new Set(['dashboard', 'modes', 'live', 'trips', 'more']);
+
+function route() {
+  const name = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('?')[0];
+  const page = $(`.page[data-page="${CSS.escape(name)}"]`) ? name : 'dashboard';
+  const el = $(`.page[data-page="${page}"]`);
+  $$('.page').forEach((p) => p.classList.toggle('active', p === el));
+  const parent = el.dataset.parent;
+  const tab = TABS.has(page) ? page : parent || 'more';
+  $$('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
+  $('#pageTitle').textContent = el.dataset.title || 'Custom VESC';
+  $('#btnBack').hidden = !parent;
+  document.body.classList.toggle('subpage', !!parent);
+  if (page !== 'dashboard' && document.body.classList.contains('riding')) app.setRiding(false);
+  app.page = page;
+  window.scrollTo(0, 0);
+  app.emit('page', page);
+}
+window.addEventListener('hashchange', route);
+$('#btnBack').addEventListener('click', () => {
+  const parent = $(`.page[data-page="${app.page}"]`)?.dataset.parent;
+  location.hash = `#/${parent || 'dashboard'}`;
+});
+$('#brand').addEventListener('click', () => { if (!document.body.classList.contains('subpage')) location.hash = '#/dashboard'; });
+
+// ------------------------------------------------------------ À propos, installation, hors ligne
+
+function renderAbout() {
+  const secure = window.isSecureContext;
+  const items = [
+    [secure && BleTransport.isSupported(), 'Bluetooth (BLE)'],
+    [secure && SerialTransport.isSupported(), 'USB (Web Serial)'],
+    [Gps.isSupported(), 'GPS (trace et calibration)'],
+    ['wakeLock' in navigator, "Écran toujours allumé"],
+    [true, 'Mode démo'],
+  ];
+  $('#compatList').innerHTML = items.map(([ok, label]) => `<li><span class="${ok ? 'ok' : 'ko'}">${ok ? '✓' : '✗'}</span> ${esc(label)}${ok ? '' : ' — non disponible sur ce navigateur'}</li>`).join('')
+    + '<li>Contrôleurs : VESC 4.x / 6.x / 75, Flipsky, Makerbase, Spintend, Trampa, ENNOID, VESC Express… (firmware VESC)</li>';
+  $('#appVersion').textContent = `Version ${APP_VERSION}`;
+}
+
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  $('#btnInstall').hidden = false;
+});
+$('#btnInstall').addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  $('#btnInstall').hidden = true;
+});
+
+let reloadOnUpdate = false;
+if ('serviceWorker' in navigator && window.isSecureContext && !new URLSearchParams(location.search).has('nosw')) {
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    reg.addEventListener('updatefound', () => {
+      const sw = reg.installing;
+      sw?.addEventListener('statechange', () => {
+        if (sw.state === 'installed' && navigator.serviceWorker.controller) {
+          toast({
+            level: 'info', title: 'Mise à jour disponible', message: 'Touchez ici pour recharger.', timeout: 0,
+            onClick: () => { reloadOnUpdate = true; sw.postMessage('skipWaiting'); },
+          });
+        }
+      });
+    });
+  }).catch((err) => console.warn('Service worker', err));
+  // Recharger seulement quand l'utilisateur a accepté la mise à jour
+  // (pas à la première installation, où le service worker prend aussi la main)
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloadOnUpdate) { reloadOnUpdate = false; location.reload(); }
+  });
+}
+
+// ------------------------------------------------------------ Démarrage
+
+wireDialogs();
+applyTheme();
+applyUnits();
+renderLock();
+renderAbout();
+initDashboard(app);
+initModes(app);
+initLive(app);
+initTrips(app);
+initTools(app);
+initSettings(app);
+route();
+setConnState('disconnected', '');
+
+// Accès console pour le débogage
+window.customVesc = app;
+
+// Démarrage direct en démo : index.html?demo
+if (new URLSearchParams(location.search).has('demo')) connect('demo');
