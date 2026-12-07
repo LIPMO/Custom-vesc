@@ -1,0 +1,81 @@
+#!/sbin/sh
+# Installeur de RideDash Système.
+# - depuis l'application Magisk (Modules → Installer depuis le stockage) : installateur standard de Magisk ;
+# - depuis TWRP : copie du module dans /data/adb/modules, chargé par Magisk au démarrage suivant.
+# Rien n'est écrit sur la partition système : le module se retire depuis Magisk ou TWRP.
+
+umask 022
+OUTFD=$2
+ZIPFILE=$3
+MODID=ridedash_systeme
+# Racine de test (vide sur un vrai téléphone)
+R=${RIDEDASH_TEST_ROOT:-}
+
+if [ -z "$BOOTMODE" ]; then
+  BOOTMODE=false
+  if pidof zygote >/dev/null 2>&1 || pidof zygote64 >/dev/null 2>&1; then BOOTMODE=true; fi
+fi
+
+# Message affiché à l'écran de TWRP (ou dans la console de l'application Magisk)
+ui_print() {
+  if [ "$BOOTMODE" != true ] && [ -n "$OUTFD" ] &&
+    { printf 'ui_print %s\nui_print\n' "$1" >> "/proc/self/fd/$OUTFD"; } 2>/dev/null; then
+    :
+  else
+    echo "$1"
+  fi
+}
+
+abort() {
+  ui_print "$1"
+  ui_print "! Aucune modification n'a été faite."
+  exit 1
+}
+
+# ------------------------------------------------------------ Application Magisk
+if [ "$BOOTMODE" = true ]; then
+  mount /data 2>/dev/null
+  [ -f "$R/data/adb/magisk/util_functions.sh" ] || abort "! Magisk 20.4 ou plus récent est nécessaire."
+  . "$R/data/adb/magisk/util_functions.sh"
+  [ "$MAGISK_VER_CODE" -lt 20400 ] && abort "! Magisk 20.4 ou plus récent est nécessaire."
+  install_module
+  exit 0
+fi
+
+# ------------------------------------------------------------ TWRP
+ui_print " "
+ui_print "  RideDash Système"
+ui_print "  Tableau de bord VESC dédié"
+ui_print " "
+mount /data 2>/dev/null
+
+if [ ! -d "$R/data/adb/magisk" ]; then
+  ui_print "! Magisk n'est pas installé, ou TWRP n'a pas déchiffré /data."
+  ui_print "! 1. Flashez Magisk (fichier Magisk-vXX.apk renommé en .zip)."
+  ui_print "! 2. Démarrez Android et ouvrez l'application Magisk."
+  ui_print "! 3. Flashez de nouveau ce fichier, ou installez-le"
+  ui_print "!    depuis Magisk : Modules > Installer depuis le stockage."
+  abort " "
+fi
+
+MODPATH=$R/data/adb/modules/$MODID
+ui_print "- Copie du module dans /data/adb/modules/$MODID"
+rm -rf "$MODPATH"
+mkdir -p "$MODPATH" || abort "! Impossible de créer $MODPATH"
+unzip -o -q "$ZIPFILE" -x 'META-INF/*' -d "$MODPATH" || { rm -rf "$MODPATH"; abort "! Archive illisible"; }
+rm -f "$MODPATH/customize.sh"
+
+# Droits et contexte SELinux attendus par Magisk
+find "$MODPATH" -type d -exec chmod 0755 {} +
+find "$MODPATH" -type f -exec chmod 0644 {} +
+chmod 0755 "$MODPATH/service.sh" "$MODPATH/uninstall.sh"
+chown -R 0:0 "$MODPATH" 2>/dev/null
+chcon -R u:object_r:system_file:s0 "$MODPATH" 2>/dev/null
+
+ui_print "- RideDash installé comme application système"
+ui_print "- Animation de démarrage RideDash"
+ui_print "- Au prochain démarrage : RideDash devient l'écran"
+ui_print "  d'accueil, Bluetooth autorisé, écran allumé en charge."
+ui_print " "
+ui_print "- Terminé. Redémarrez le téléphone (Reboot > System)."
+exit 0

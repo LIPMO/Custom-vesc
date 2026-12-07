@@ -379,6 +379,11 @@ dialog::backdrop { background: rgba(3, 6, 12, .6); backdrop-filter: blur(2px); }
 .signal i:nth-child(1) { height: 25%; } .signal i:nth-child(2) { height: 50%; } .signal i:nth-child(3) { height: 75%; } .signal i:nth-child(4) { height: 100%; }
 .signal i.on { background: var(--ok); }
 body.native .web-only { display: none !important; }
+body:not(.native) .native-only { display: none !important; }
+.small-text { font-size: 13px; margin: 0 0 4px; }
+.dash-status { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: 14px; }
+.dash-status::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+.dash-status.on::before { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 25%, transparent); }
 .prose a b { color: var(--accent); }
 
 /* ------------------------------------------------------------ Listes & stats */

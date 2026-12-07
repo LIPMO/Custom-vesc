@@ -1,0 +1,6 @@
+id=ridedash_systeme
+name=RideDash Système
+version=v1.0.0
+versionCode=1
+author=RideDash
+description=Téléphone dédié au véhicule : RideDash en application système et écran d'accueil, connexion VESC automatique, Bluetooth autorisé, écran allumé en charge, animation de démarrage.

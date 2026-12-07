@@ -12,6 +12,8 @@ export const DEFAULT_SETTINGS = {
   connection: { acceptAllBle: false, autoReconnect: true, reapplyMode: true, autoScanCan: false },
   modeOptions: { store: false, forwardCan: true, method: 'erpm' },
   gps: { record: false },
+  // Mode tableau de bord (APK Android) : téléphone dédié au véhicule
+  dashboard: { autoConnect: true, startRiding: false, alwaysOn: false, orientation: 'auto' },
 };
 
 export const MODE_COLORS = ['#3ee08a', '#3ee0c5', '#4da3ff', '#a78bfa', '#ffb547', '#ff7a45', '#ff5c6c', '#f472b6'];

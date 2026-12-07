@@ -64,6 +64,12 @@ L'APK est compilé par **GitHub Actions** à chaque envoi sur la branche par dé
 
 **Google Play** : la version au format AAB, les images, les textes de la fiche et le guide pas à pas sont dans [`docs/play-store`](docs/play-store). Politique de confidentialité : <https://lipmo.github.io/Custom-vesc/confidentialite.html>.
 
+### Téléphone dédié (Zenfone 5Z, TWRP, Magisk)
+
+Pour un vieux téléphone fixé en permanence sur le véhicule : dans l'APK, **Réglages → Mode tableau de bord** fait de RideDash l'écran d'accueil, avec connexion automatique au contrôleur, orientation fixe et écran toujours allumé. Sur un téléphone rooté (par exemple un **Asus Zenfone 5Z** avec TWRP), le module Magisk **RideDash Système** va plus loin : application système, animation de démarrage RideDash, autorisations accordées d'office, pas de mise en veille par l'économiseur de batterie.
+
+📦 **[Télécharger ridedash-systeme.zip](https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash-systeme.zip)** · guide pas à pas : [`docs/systeme-zenfone-5z.md`](docs/systeme-zenfone-5z.md)
+
 ### En ligne (navigateur)
 
 👉 **<https://lipmo.github.io/Custom-vesc/>**
@@ -149,9 +155,11 @@ js/
   ui/                   un module par écran + compteur, graphiques, recherche Bluetooth
 native/entry.js         pont vers les modules natifs (Bluetooth, partage, écran allumé…)
 scripts/build-www.mjs   prépare www/ (appli + pont natif) pour l'APK
+scripts/build-systeme.sh  assemble le module Magisk RideDash Système
+systeme/                module Magisk (scripts, animation de démarrage)
 capacitor.config.json   configuration de l'appli Android
 android/                projet Android (Gradle)
-tests/                  tests du protocole, de la logique et du Bluetooth natif (node --test)
+tests/                  tests du protocole, de la logique, du Bluetooth natif et du module (node --test)
 ```
 
 ### Compiler l'APK soi-même
@@ -173,7 +181,7 @@ L'APK est signé avec la clé du dépôt (`android/app/custom-vesc.keystore`), p
 npm test
 ```
 
-Les tests couvrent les trames et le CRC, l'encodage des valeurs, la commande de configuration temporaire, les conversions, la batterie, la logique des modes et des trajets, un échange complet avec le contrôleur simulé (version, valeurs, mode, terminal, CAN) et le transport Bluetooth natif de l'APK (découpage en paquets de 20 octets, reconnexion, appareil non VESC refusé).
+Les tests couvrent les trames et le CRC, l'encodage des valeurs, la commande de configuration temporaire, les conversions, la batterie, la logique des modes et des trajets, un échange complet avec le contrôleur simulé (version, valeurs, mode, terminal, CAN) le transport Bluetooth natif de l'APK (découpage en paquets de 20 octets, reconnexion, appareil non VESC refusé) et le module RideDash Système (contenu, format de l'animation, installation TWRP et Magisk, scripts de démarrage et de retrait avec de fausses commandes Android).
 
 ---
 

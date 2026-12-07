@@ -36,7 +36,7 @@ function bleClient() {
 
 let initialized = false;
 /** Demande les autorisations (appareils à proximité) et l'activation du Bluetooth. */
-export async function ensureBle() {
+export async function ensureBle({ interactive = true } = {}) {
   const ble = bleClient();
   if (!ble) throw new Error('Module Bluetooth natif absent');
   if (!initialized) {
@@ -51,6 +51,11 @@ export async function ensureBle() {
     initialized = true;
   }
   if (!(await ble.isEnabled())) {
+    if (!interactive) {
+      const e = new Error('Bluetooth désactivé');
+      e.name = 'BluetoothOffError';
+      throw e;
+    }
     try {
       await ble.requestEnable();
     } catch { /* refus : vérifié juste après */ }
@@ -88,10 +93,11 @@ export class NativeBleTransport {
    * @param {{deviceId: string, name?: string}} o.device appareil choisi (écran de recherche)
    * @param {boolean} [o.autoReconnect]
    */
-  constructor({ device, autoReconnect = true } = {}) {
+  constructor({ device, autoReconnect = true, interactive = true } = {}) {
     this.kind = 'ble';
     this.device = device;
     this.autoReconnect = autoReconnect;
+    this.interactive = interactive;
     this.onData = null;
     this.onStatus = null;
     this.writeWithoutResponse = true;
@@ -107,7 +113,7 @@ export class NativeBleTransport {
 
   async connect() {
     if (!this.device?.deviceId) throw new Error('Aucun appareil choisi');
-    await ensureBle();
+    await ensureBle({ interactive: this.interactive });
     await this._open();
     rememberDevice(this.device);
   }

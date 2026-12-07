@@ -51,6 +51,7 @@
       <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
       <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
       <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
     </defs>
   </svg>
 
@@ -426,6 +427,36 @@
             <span><b>Enregistrer la trace GPS des trajets</b><small>Position du téléphone, exportable en GPX.</small></span>
             <input type="checkbox" class="switch" data-setting="gps.record">
           </label>
+        </div>
+
+        <div class="card form native-only" id="dashboardCard">
+          <h3>Mode tableau de bord</h3>
+          <p class="muted small-text">Pour un téléphone dédié au véhicule : RideDash remplace l'écran d'accueil, s'ouvre au démarrage du téléphone et se connecte tout seul au contrôleur.</p>
+          <div class="dash-status" id="dashHomeStatus"></div>
+          <button class="btn block" id="btnDashHome"><svg><use href="#i-gear"/></svg>Choisir l'écran d'accueil</button>
+          <label class="switch-row">
+            <span><b>Connexion automatique</b><small>Se connecte au dernier contrôleur utilisé dès qu'il est allumé.</small></span>
+            <input type="checkbox" class="switch" data-setting="dashboard.autoConnect">
+          </label>
+          <label class="switch-row">
+            <span><b>Démarrer en mode conduite</b><small>Compteur plein écran à l'ouverture.</small></span>
+            <input type="checkbox" class="switch" data-setting="dashboard.startRiding">
+          </label>
+          <label class="switch-row">
+            <span><b>Écran toujours allumé</b><small>Même sans contrôleur connecté.</small></span>
+            <input type="checkbox" class="switch" data-setting="dashboard.alwaysOn">
+          </label>
+          <label class="field"><span>Orientation de l'écran</span>
+            <select data-setting="dashboard.orientation">
+              <option value="auto">Automatique</option>
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Paysage (support guidon)</option>
+            </select>
+          </label>
+          <div class="row wrap">
+            <button class="btn grow" id="btnDashLauncher"><svg><use href="#i-grid"/></svg>Autres applis</button>
+            <button class="btn grow" id="btnDashSettings"><svg><use href="#i-gear"/></svg>Réglages Android</button>
+          </div>
         </div>
 
         <div class="card form">

@@ -80,12 +80,15 @@ jobs:
           cp android/app/build/outputs/bundle/release/app-release.aab ridedash.aab
           jarsigner -verify ridedash.aab | tail -1
           ls -l ridedash.apk ridedash.aab
+      - name: Module RideDash Système (Magisk / TWRP)
+        run: sh scripts/build-systeme.sh ridedash.apk "$VERSION_NAME" "$VERSION_CODE" ridedash-systeme.zip
       - uses: actions/upload-artifact@v4
         with:
           name: custom-vesc-apk
           path: |
             ridedash.apk
             ridedash.aab
+            ridedash-systeme.zip
           if-no-files-found: error
 
   deploy:
@@ -132,7 +135,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v1.0.${{ github.run_number }}
         run: |
-          gh release create "$TAG" apk/ridedash.apk apk/ridedash.aab \
+          gh release create "$TAG" apk/ridedash.apk apk/ridedash.aab apk/ridedash-systeme.zip \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "RideDash $TAG" \
@@ -143,4 +146,6 @@ jobs:
 
           Lien direct, toujours vers la dernière version : https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/ridedash.apk
 
-          **ridedash.aab** : le même programme au format Android App Bundle, à envoyer dans la Google Play Console (voir docs/play-store)."
+          **ridedash.aab** : le même programme au format Android App Bundle, à envoyer dans la Google Play Console (voir docs/play-store).
+
+          **ridedash-systeme.zip** : module Magisk « RideDash Système » pour transformer un téléphone rooté (ex. Asus Zenfone 5Z avec TWRP) en tableau de bord dédié : RideDash en application système et écran d'accueil, animation de démarrage, Bluetooth autorisé. À flasher dans TWRP ou à installer depuis l'application Magisk. Guide : https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/docs/systeme-zenfone-5z.md"

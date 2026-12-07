@@ -3,7 +3,7 @@ import { VescClient, TimeoutError } from './vesc/client.js';
 import { BleTransport } from './vesc/transports/ble.js';
 import { SerialTransport } from './vesc/transports/serial.js';
 import { DemoTransport } from './vesc/transports/demo.js';
-import { NativeBleTransport } from './vesc/transports/native-ble.js';
+import { NativeBleTransport, lastBleDevice } from './vesc/transports/native-ble.js';
 import { store } from './store.js';
 import { Telemetry } from './telemetry.js';
 import { Alerts, unlockAudio } from './alerts.js';
@@ -103,6 +103,7 @@ function openConnect() {
 
 async function connect(kind) {
   $('#connectDialog').close();
+  app.autoPaused = false;
   unlockAudio();
   const c = store.settings.connection;
   let transport;
@@ -193,11 +194,14 @@ client.addEventListener('status', (e) => {
     setConnState('disconnected', '');
     if (wasConnected && !app.userDisconnect) toast({ level: 'warn', title: 'Contrôleur déconnecté' });
     app.userDisconnect = false;
+    scheduleAutoConnect(5000);
   }
 });
 
 async function disconnect() {
   app.userDisconnect = true;
+  app.autoPaused = true; // l'utilisateur a choisi de se déconnecter : pas de reconnexion auto
+
   telemetry.stop();
   await client.disconnect();
   setConnState('disconnected', '');
@@ -349,7 +353,8 @@ function updateGps() {
 let wakeLock = null;
 let nativeAwake = false;
 async function updateWakeLock() {
-  const want = app.connState !== 'disconnected' && store.settings.display.keepAwake && document.visibilityState === 'visible';
+  const want = document.visibilityState === 'visible'
+    && ((app.connState !== 'disconnected' && store.settings.display.keepAwake) || (!!native && store.settings.dashboard.alwaysOn));
   if (native) {
     if (want !== nativeAwake) {
       nativeAwake = want;
@@ -419,6 +424,7 @@ store.addEventListener('change', (e) => {
   if (w.startsWith('settings.display') || w === 'all') { applyTheme(); updateWakeLock(); }
   if (w.startsWith('settings.units') || w === 'all') applyUnits();
   if (w.startsWith('settings.gps')) updateGps();
+  if (w.startsWith('settings.dashboard') || w === 'all') { applyDashboard(); scheduleAutoConnect(800); }
   if (w === 'settings.vehicle.motorPoles' || w === 'settings.vehicle.gearRatio' || w === 'settings.vehicle.wheelDiameterMm' || w === 'settings.modeOptions.method') {
     // les limites ERPM dépendent du véhicule : on réapplique le mode actif
     if (app.connected && !store.locked && store.settings.modeOptions.method === 'erpm') sendMode(store.activeMode, false).catch(() => {});
@@ -515,9 +521,77 @@ if (native) {
     if (parent) { location.hash = `#/${parent}`; return; }
     if (app.page !== 'dashboard') { location.hash = '#/dashboard'; return; }
     telemetry.persist();
+    if (dashboardHome) return; // écran d'accueil : on ne quitte pas (Android le relancerait aussitôt)
     native.exit();
   });
-  native.onResume(() => { updateWakeLock(); app.emit('page', app.page); });
+  native.onResume(() => {
+    updateWakeLock();
+    app.emit('page', app.page);
+    refreshDashboardStatus();
+    scheduleAutoConnect(1000);
+  });
+}
+
+// ------------------------------------------------------------ Mode tableau de bord (APK)
+
+let dashboardHome = false;
+let autoTimer = null;
+let autoBusy = false;
+
+async function refreshDashboardStatus() {
+  if (!native?.dashboard) return;
+  const st = await native.dashboard.status();
+  dashboardHome = !!st.isDefaultHome;
+  const el = $('#dashHomeStatus');
+  el.classList.toggle('on', dashboardHome);
+  el.textContent = dashboardHome
+    ? "RideDash est l'écran d'accueil : il s'ouvre au démarrage du téléphone et avec le bouton Accueil."
+    : "RideDash n'est pas l'écran d'accueil du téléphone.";
+  $('#btnDashHome').lastChild.textContent = dashboardHome ? "Revenir à l'écran d'accueil habituel" : "Définir comme écran d'accueil";
+  $('#btnDashLauncher').hidden = !st.otherLauncher;
+}
+
+function applyDashboard() {
+  if (!native?.dashboard) return;
+  native.dashboard.setOrientation(store.settings.dashboard.orientation);
+  updateWakeLock();
+}
+
+function scheduleAutoConnect(delay = 1500) {
+  clearTimeout(autoTimer);
+  if (!native || !store.settings.dashboard.autoConnect || app.autoPaused || !lastBleDevice()) return;
+  autoTimer = setTimeout(autoConnectTick, delay);
+}
+
+/** Connexion automatique au dernier contrôleur, en boucle tant qu'il n'est pas trouvé. */
+async function autoConnectTick() {
+  const device = lastBleDevice();
+  if (autoBusy || !native || !store.settings.dashboard.autoConnect || app.autoPaused || !device) return;
+  if (app.connState !== 'disconnected' || document.querySelector('dialog[open]') || document.visibilityState !== 'visible') {
+    scheduleAutoConnect(8000);
+    return;
+  }
+  autoBusy = true;
+  try {
+    const transport = new NativeBleTransport({ device, autoReconnect: store.settings.connection.autoReconnect, interactive: false });
+    setConnState('connecting', '');
+    await client.connect(transport);
+    await onConnected(true);
+  } catch {
+    if (app.connState === 'connecting') setConnState('disconnected', '');
+  } finally {
+    autoBusy = false;
+  }
+  if (app.connState === 'disconnected') scheduleAutoConnect(10000);
+}
+
+if (native?.dashboard) {
+  $('#btnDashHome').addEventListener('click', () => native.dashboard.openHomeSettings());
+  $('#btnDashSettings').addEventListener('click', () => native.dashboard.openSettings());
+  $('#btnDashLauncher').addEventListener('click', () => {
+    native.dashboard.openOtherLauncher().catch((err) => toast({ level: 'warn', title: 'Impossible', message: err?.message || String(err) }));
+  });
+  app.events.addEventListener('page', (e) => { if (e.detail === 'settings') refreshDashboardStatus(); });
 }
 
 // ------------------------------------------------------------ Démarrage
@@ -541,3 +615,11 @@ window.customVesc = app;
 
 // Démarrage direct en démo : index.html?demo
 if (new URLSearchParams(location.search).has('demo')) connect('demo');
+
+// APK : mode tableau de bord
+if (native) {
+  applyDashboard();
+  refreshDashboardStatus();
+  if (store.settings.dashboard.startRiding) app.setRiding(true);
+  scheduleAutoConnect(600);
+}

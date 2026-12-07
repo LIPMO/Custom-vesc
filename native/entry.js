@@ -1,11 +1,14 @@
 // Pont vers les modules natifs Android (Capacitor), regroupé dans www/js/native.js
 // par scripts/build-www.mjs. Il n'est chargé que dans l'APK.
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle, registerPlugin } from '@capacitor/core';
 import { BleClient } from '@capacitor-community/bluetooth-le';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { App } from '@capacitor/app';
 import { KeepAwake } from '@capacitor-community/keep-awake';
+
+// Module natif propre à RideDash (android/app/src/main/java/com/ridedash/app/DashboardPlugin.java)
+const Dashboard = registerPlugin('Dashboard');
 
 async function shareFile(filename, content) {
   const safe = filename.replace(/[^\w.-]+/g, '_');
@@ -52,6 +55,17 @@ window.CustomVescNative = {
     } catch { /* non disponible */ }
   },
   exit() { return App.exitApp(); },
+  dashboard: {
+    async status() {
+      try { return await Dashboard.status(); } catch { return { isDefaultHome: false, otherLauncher: false }; }
+    },
+    openHomeSettings: () => Dashboard.openHomeSettings(),
+    openSettings: () => Dashboard.openSettings(),
+    openOtherLauncher: () => Dashboard.openOtherLauncher(),
+    async setOrientation(orientation) {
+      try { await Dashboard.setOrientation({ orientation }); } catch { /* non disponible */ }
+    },
+  },
   async version() {
     try { return await App.getInfo(); } catch { return null; }
   },
