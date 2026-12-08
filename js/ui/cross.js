@@ -193,7 +193,7 @@ export function initCross(app) {
     const u = store.settings.units;
     setText($('#xSpeed'), fmt(Math.abs(toSpeed(s.speed, u)), 0));
     renderPower(s.power);
-    renderBattery(s.batteryPct);
+    renderBattery(app.batteryPct ? app.batteryPct(s) : s.batteryPct);
     renderTiles(s);
     if (s.fault !== lastFault) { lastFault = s.fault; renderStatus(); }
   }

@@ -92,6 +92,7 @@ COMPTEUR ET MODES DE VITESSE
 
 BATTERIE ET TRAJETS
 • Batterie en % (Li-ion, LiFePO4, LiPo), autonomie calculée avec votre consommation apprise trajet après trajet, alerte retour
+• Recharge détectée automatiquement : temps restant, heure de fin et annonce quand la batterie est pleine
 • Trajets enregistrés automatiquement : distance, durée, vitesses, énergie consommée et récupérée, Wh/km
 • Tracé GPS facultatif avec dénivelé, export GPX (Strava, Komoot) et CSV, odomètre et records
 

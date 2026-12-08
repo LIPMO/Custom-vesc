@@ -49,6 +49,7 @@ export class VescSim {
     this.iMotor = 0; this.iIn = 0; this.duty = 0; this.erpm = 0;
     this.fault = 0;
     this.override = null;
+    this.chargeA = 0; // chargeur branché (démo) : courant en A
     this.limits = {
       currentMinScale: 1, currentMaxScale: 1,
       erpmMin: -LIMITS.ERPM_MAX, erpmMax: LIMITS.ERPM_MAX,
@@ -77,6 +78,7 @@ export class VescSim {
     }
 
     if (iCmd < 0 && this.v < 0.3) iCmd = 0;
+    if (this.chargeA > 0) { iCmd = 0; this.thr = 0; } // en charge : véhicule garé
 
     if (iCmd > 0) {
       // Limite de vitesse (ERPM) : réduction progressive du courant
@@ -114,6 +116,12 @@ export class VescSim {
       this.whCh += (-iIn * this.voltage * dt) / 3600;
     }
     this.soc = clamp(this.soc - (iIn * dt) / 3600 / CAPACITY_AH * 100, 0, 100);
+    // Chargeur (invisible pour le contrôleur) : la tension monte, avec la surtension de charge
+    if (this.chargeA > 0) {
+      const a = this.soc < 85 ? this.chargeA : this.chargeA * Math.max(0.05, (100 - this.soc) / 15);
+      this.soc = clamp(this.soc + (a * dt) / 3600 / CAPACITY_AH * 100, 0, 100);
+      this.voltage = cellVoltage(this.soc) * CELLS + a * R_PACK;
+    }
 
     const steps = (erpm / 60) * 6 * dt;
     this.tachAbs += steps;

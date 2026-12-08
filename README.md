@@ -35,6 +35,7 @@ Plus de captures dans [`docs/photos`](docs/photos).
 - **Inclinaison en virage et force G** : le gyroscope du téléphone et la vitesse du VESC donnent l'angle (sin(angle) = v·ω/g), quelle que soit la façon dont le téléphone est fixé ; accélération et freinage d'après la vitesse du VESC. Records par trajet.
 - **Thème automatique jour / nuit** selon la lumière ambiante (capteur du téléphone dans l'APK) et **mode plein soleil** : fond blanc, chiffres noirs très épais, luminosité au maximum.
 - Batterie en % (Li-ion, LiFePO4, LiPo) avec compensation de la chute de tension, **autonomie** calculée avec la **consommation apprise** sur vos trajets précédents (Wh/km mis à jour à chaque trajet), et **alerte retour** quand la batterie couvre à peine le chemin déjà parcouru.
+- **Détection de la recharge et temps restant** : à l'arrêt, si la tension de la batterie monte, l'appli sait que le chargeur est branché. Elle affiche le niveau, le **temps restant** et l'heure de fin (carte sur le tableau de bord, « ⚡ 3 h 10 » sur l'écran Cross), annonce le temps à voix haute et prévient quand la charge visée (80, 90 ou 100 %) est atteinte ou quand le chargeur est débranché. Indiquez le courant du chargeur (ex. 10 A) dans Réglages → Batterie : le temps est alors exact dès la détection ; sinon il est estimé d'après la vitesse de remontée de la tension (juste au bout de 15 min environ). Le contrôleur doit rester allumé et connecté au téléphone pendant la charge.
 - Courants, rapport cyclique, températures contrôleur et moteur (avec seuils colorés).
 
 **Suivi**
@@ -76,6 +77,10 @@ Plus de captures dans [`docs/photos`](docs/photos).
 <p>
   <img src="docs/photos/18-sauvegarde-config.png" alt="Sauvegarde de la configuration du contrôleur" width="60%">
   <img src="docs/photos/19-boutons.png" alt="Boutons physiques" width="25%">
+</p>
+<p>
+  <img src="docs/photos/20-recharge-tableau.png" alt="Recharge détectée : temps restant sur le tableau de bord" width="25%">
+  <img src="docs/photos/21-recharge-cross.png" alt="Recharge sur l'écran Cross" width="70%">
 </p>
 
 ## Utiliser l'application
@@ -177,6 +182,7 @@ js/
   modes.js              mode → configuration temporaire VESC
   alerts.js             alertes son / vibration
   battery.js, units.js  état de charge, conversions
+  charge.js             détection de la recharge, temps restant
   store.js              réglages, modes, stockage (localStorage, IndexedDB)
   gps.js                position (trace, calibration)
   motion.js             inclinaison (gyroscope + vitesse) et force G
@@ -191,7 +197,8 @@ js/
   ui/                   un module par écran + compteur, graphiques, recherche Bluetooth ;
                         ride.js (puissance), cross.js (écran Cross), kiosk.js (kiosque),
                         alarm.js (antivol), perf.js (chrono), backup.js (sauvegarde config),
-                        buttons.js (boutons physiques), ambient.js (thème auto, plein soleil)
+                        buttons.js (boutons physiques), ambient.js (thème auto, plein soleil),
+                        charge.js (affichage de la recharge)
 native/entry.js         pont vers les modules natifs (Bluetooth, partage, écran allumé…)
 scripts/build-www.mjs   prépare www/ (appli + pont natif) pour l'APK
 scripts/build-systeme.sh  assemble le module Magisk RideDash Système

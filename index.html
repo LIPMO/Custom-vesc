@@ -96,7 +96,7 @@
             <div class="x-mode"><small>MODE</small><b id="xMode">Normal</b></div>
             <button class="x-arrow" id="xNext" aria-label="Mode suivant">›</button>
             <div class="x-clock" id="xClock">--:--</div>
-            <div class="x-batt"><span class="x-batt-icon" id="xBattIcon"><i></i><i></i><i></i><i></i><i></i></span><b id="xBatt">–</b><small>%</small></div>
+            <div class="x-batt"><span class="x-batt-icon" id="xBattIcon"><i></i><i></i><i></i><i></i><i></i></span><b id="xBatt">–</b><small>%</small><small class="x-chg" id="xChg" hidden>⚡</small></div>
             <button class="x-icon" id="xLock" aria-label="Verrouiller"><svg><use href="#i-lock"/></svg></button>
             <button class="x-icon" id="xExit" aria-label="Quitter le mode conduite"><svg><use href="#i-shrink"/></svg></button>
           </div>
@@ -116,6 +116,13 @@
           </div>
           <div class="x-stats" id="xStats"></div>
           <button class="x-status" id="xStatus" hidden></button>
+        </div>
+
+        <div class="card charge-card" id="chargeCard" hidden>
+          <div class="charge-head"><span class="charge-icon"><svg><use href="#i-bolt"/></svg></span><b>En charge</b><span class="charge-pct" id="chgPct">…</span></div>
+          <div class="charge-bar"><i id="chgBar"></i><b id="chgTargetMark" hidden></b></div>
+          <div class="charge-info"><span id="chgLeft">Calcul du temps restant…</span><span id="chgEta"></span></div>
+          <small class="muted" id="chgRate"></small>
         </div>
 
         <div class="card connect-cta" id="connectCta">
@@ -438,6 +445,9 @@
           <label class="field"><span>Capacité (Ah)</span><input type="number" min="1" max="200" step="0.5" data-setting="battery.capacityAh"></label>
           <label class="field"><span>Résistance interne du pack (mΩ)</span><input type="number" min="0" max="2000" step="5" data-setting="battery.resistanceMohm"><small>Compense la chute de tension à l'accélération pour un pourcentage stable. 0 pour désactiver.</small></label>
           <label class="field"><span>Consommation estimée (Wh/km)</span><input type="number" min="3" max="200" step="1" data-setting="battery.defaultConsumption"><small>Sert au calcul d'autonomie tant que l'appli n'a pas appris votre consommation réelle.</small></label>
+          <label class="field"><span>Courant du chargeur (A)</span><input type="number" min="0" max="40" step="0.5" data-setting="battery.chargerA"><small>Indiqué sur l'étiquette du chargeur (« Output … A »). 0 = estimé automatiquement d'après la tension.</small></label>
+          <label class="field"><span>Charge cible (%)</span><input type="number" min="50" max="100" step="5" data-setting="battery.chargeTarget"><small>Alerte et annonce quand ce niveau est atteint (80 % ménage la batterie).</small></label>
+          <p class="muted small">La recharge est détectée quand le contrôleur reste allumé et connecté au téléphone pendant la charge : la tension monte à l'arrêt. Le temps restant s'affiche sur le tableau de bord et l'écran de conduite.</p>
           <div class="learned-row"><span id="learnedInfo" class="muted">Consommation apprise : pas encore de trajet.</span><button class="btn small" type="button" id="btnLearnedReset">Oublier</button></div>
         </div>
 

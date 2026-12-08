@@ -4,7 +4,7 @@ const PREFIX = 'customvesc.';
 
 export const DEFAULT_SETTINGS = {
   vehicle: { motorPoles: 30, gearRatio: 1, wheelDiameterMm: 254 },
-  battery: { cells: 13, chemistry: 'liion', capacityAh: 15, resistanceMohm: 80, defaultConsumption: 18 },
+  battery: { cells: 13, chemistry: 'liion', capacityAh: 15, resistanceMohm: 80, defaultConsumption: 18, chargerA: 0, chargeTarget: 100 },
   units: { speed: 'kmh', temp: 'c' },
   // style : écran du mode conduite (classic = compteur, cross = moto électrique, minimal = vitesse seule)
   display: {

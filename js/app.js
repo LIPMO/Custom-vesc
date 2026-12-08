@@ -26,6 +26,7 @@ import { initPerf } from './ui/perf.js';
 import { initBackup } from './ui/backup.js';
 import { initButtons } from './ui/buttons.js';
 import { initAmbient } from './ui/ambient.js';
+import { initCharge } from './ui/charge.js';
 import { MotionTracker } from './motion.js';
 import { Voice, setNativeSpeaker } from './voice.js';
 import { speedUnit, distUnit, tempUnit, consumptionUnit, fmt, toDist } from './units.js';
@@ -729,6 +730,7 @@ initPerf(app);
 initBackup(app);
 initButtons(app, native);
 initAmbient(app, native);
+initCharge(app);
 route();
 // Le premier toucher autorise le son (sirène, bips) dans la WebView
 document.addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });

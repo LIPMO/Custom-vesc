@@ -35,6 +35,8 @@ const ASSETS = [
   './js/perf.js',
   './js/voice.js',
   './js/motion.js',
+  './js/charge.js',
+  './js/ui/charge.js',
   './js/ui/backup.js',
   './js/ui/buttons.js',
   './js/ui/ambient.js',

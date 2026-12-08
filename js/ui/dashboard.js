@@ -114,10 +114,11 @@ export function initDashboard(app) {
     gauge.setPower(s.power, maxPowerSeen);
     setText(els.power, fmt(s.power, 0));
 
-    if (s.batteryPct != null) {
-      setText(els.batt, fmt(s.batteryPct, 0));
-      els.battBar.style.width = `${Math.max(2, s.batteryPct)}%`;
-      els.battBar.style.background = s.batteryPct > 40 ? 'var(--ok)' : s.batteryPct > 20 ? 'var(--warn)' : 'var(--danger)';
+    const pct = app.batteryPct ? app.batteryPct(s) : s.batteryPct;
+    if (pct != null) {
+      setText(els.batt, fmt(pct, 0));
+      els.battBar.style.width = `${Math.max(2, pct)}%`;
+      els.battBar.style.background = pct > 40 ? 'var(--ok)' : pct > 20 ? 'var(--warn)' : 'var(--danger)';
     }
     setText(els.volt, fmt(s.voltage, 1));
     setText(els.range, s.rangeKm == null ? '–' : fmt(toDist(s.rangeKm, u), 0));

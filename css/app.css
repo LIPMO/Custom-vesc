@@ -670,3 +670,17 @@ p.small, .muted.small { font-size: 13px; }
 p.pad { padding: 0 6px; }
 body.sunlight .x-level b, body.sunlight .x-regen b, body.sunlight .x-mode b { color: #000; }
 body.sunlight .x-mode { border-left-width: 8px; }
+
+/* ============================================================ Recharge du véhicule */
+.charge-card { border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent); display: grid; gap: 10px; }
+.charge-head { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.charge-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); animation: chg-pulse 1.6s ease-in-out infinite; }
+.charge-icon svg { width: 20px; height: 20px; fill: currentColor; stroke: none; }
+.charge-pct { margin-left: auto; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.charge-bar { position: relative; height: 14px; border-radius: 7px; background: var(--surface-2); overflow: hidden; }
+.charge-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--ok), var(--accent)); border-radius: 7px; transition: width .8s; }
+.charge-bar b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); }
+.charge-info { display: flex; justify-content: space-between; gap: 10px; font-weight: 650; flex-wrap: wrap; }
+.x-chg { color: var(--ok) !important; font-weight: 800 !important; margin-left: 4px; white-space: nowrap; }
+body.vehicle-charging .x-batt-icon i.on { animation: chg-pulse 1.6s ease-in-out infinite; }
+@keyframes chg-pulse { 50% { opacity: .45; } }
