@@ -3,6 +3,7 @@ import { $, esc, icon, confirmDialog, download, readJsonFile, stamp, toast } fro
 import { LineChart } from './chart.js';
 import { tripsDb } from '../store.js';
 import { tripStats, tripGpx, SAMPLE_FIELDS } from '../trip.js';
+import { savings, ecoScore, ecoLabel } from '../stats.js';
 import {
   fmt, fmtDuration, fmtDate, toSpeed, toDist, toTemp, toConsumption,
   speedUnit, distUnit, tempUnit, consumptionUnit,
@@ -61,7 +62,9 @@ export function initTrips(app) {
       + statHtml('Énergie totale', fmt(totalWh / 1000, 2), 'kWh')
       + statHtml('Conso. moyenne', totalKm > 1 ? fmt(toConsumption(totalWh / totalKm, u), 1) : '–', consumptionUnit(u))
       + statHtml('Record vitesse', fmt(toSpeed(best, u), 1), speedUnit(u))
-      + statHtml('Conso. apprise', store.learned?.whPerKm ? fmt(toConsumption(store.learned.whPerKm, u), 1) : '–', consumptionUnit(u));
+      + statHtml('Conso. apprise', store.learned?.whPerKm ? fmt(toConsumption(store.learned.whPerKm, u), 1) : '–', consumptionUnit(u))
+      + statHtml('Économisé', fmt(savings(totalKm, totalWh, store.settings.costs).saved, 0), store.settings.costs.currency)
+      + statHtml('Heures moteur', fmt(((store.data.motorS || 0) + (telemetry.trip?.data?.movingS || 0)) / 3600, 1), 'h');
   }
 
   function renderList() {
@@ -75,8 +78,8 @@ export function initTrips(app) {
       const st = tripStats(t);
       return `<button class="list-item" data-id="${esc(t.id)}">
         <span class="li-icon">${icon(t.gps?.length ? 'pin' : 'route')}</span>
-        <span class="li-main"><b>${esc(fmtDate(t.start))}</b>
-          <small>${fmtDuration(st.durationS)} · max ${fmt(toSpeed(st.maxSpeed, u), 0)} ${speedUnit(u)}${st.whPerKm != null ? ` · ${fmt(toConsumption(st.whPerKm, u), 1)} ${consumptionUnit(u)}` : ''}</small></span>
+        <span class="li-main"><b>${esc(store.data.trips?.[t.id]?.name || fmtDate(t.start))}</b>
+          <small>${store.data.trips?.[t.id]?.name ? `${esc(fmtDate(t.start))} · ` : ''}${fmtDuration(st.durationS)} · max ${fmt(toSpeed(st.maxSpeed, u), 0)} ${speedUnit(u)}${st.whPerKm != null ? ` · ${fmt(toConsumption(st.whPerKm, u), 1)} ${consumptionUnit(u)}` : ''}</small></span>
         <span class="li-side"><b>${fmt(toDist(st.km, u), 1)} ${distUnit(u)}</b><small>${fmt(st.whNet, 0)} Wh</small></span>
       </button>`;
     }).join('');
@@ -103,8 +106,16 @@ export function initTrips(app) {
     if (!t) return;
     current = t;
     const u = store.settings.units;
-    $('#tripTitle').textContent = fmtDate(t.start);
-    $('#tripStats').innerHTML = statsHtml(tripStats(t), t, u, { full: true });
+    const meta = store.data.trips?.[t.id] || {};
+    $('#tripTitle').textContent = meta.name || fmtDate(t.start);
+    $('#tripName').value = meta.name || '';
+    $('#tripNote').value = meta.note || '';
+    const st0 = tripStats(t);
+    const c = store.settings.costs;
+    const eco = ecoScore(t, store.learned?.whPerKm || store.settings.battery.defaultConsumption);
+    $('#tripStats').innerHTML = statsHtml(st0, t, u, { full: true })
+      + statHtml('Coût', fmt(savings(st0.km, st0.whNet, c).cost, 2), c.currency)
+      + statHtml('Score éco', eco == null ? '–' : `${eco}/100`, eco == null ? '' : ecoLabel(eco));
 
     const box = $('#tripCharts');
     box.innerHTML = '';
@@ -199,6 +210,20 @@ export function initTrips(app) {
     dot(pts.length - 1, '#ff5c6c');
   }
 
+  // Nom et note du trajet
+  function saveMeta() {
+    if (!current) return;
+    const all = { ...(store.data.trips || {}) };
+    const name = $('#tripName').value.trim().slice(0, 60);
+    const note = $('#tripNote').value.trim().slice(0, 500);
+    if (name || note) all[current.id] = { name, note }; else delete all[current.id];
+    store.setData('trips', all);
+    $('#tripTitle').textContent = name || fmtDate(current.start);
+    renderList();
+  }
+  $('#tripName').addEventListener('change', saveMeta);
+  $('#tripNote').addEventListener('change', saveMeta);
+
   $('#tripDelete').addEventListener('click', async () => {
     if (!current) return;
     dlg.close();
@@ -272,5 +297,5 @@ export function initTrips(app) {
 
   renderCurrent();
   reload();
-  return { reload };
+  return { reload, openTrip };
 }

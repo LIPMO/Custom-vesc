@@ -27,6 +27,8 @@ import { initBackup } from './ui/backup.js';
 import { initButtons } from './ui/buttons.js';
 import { initAmbient } from './ui/ambient.js';
 import { initSysteme } from './ui/systeme.js';
+import { initEnergy } from './ui/energy.js';
+import { initInsights } from './ui/insights.js';
 import { initCharge } from './ui/charge.js';
 import { MotionTracker } from './motion.js';
 import { Voice, setNativeSpeaker } from './voice.js';
@@ -403,10 +405,8 @@ app.scanCan = async ({ silent = false } = {}) => {
 
 app.newTrip = async () => {
   const saved = await telemetry.newTrip();
-  const u = store.settings.units;
-  toast(saved
-    ? { level: 'ok', title: 'Trajet enregistré', message: `${fmt(toDist(saved.distanceM / 1000, u), 2)} ${distUnit(u)} — un nouveau trajet commence.` }
-    : { level: 'info', title: 'Nouveau trajet', message: 'Le précédent était trop court pour être enregistré.' });
+  // Trajet enregistré : le bilan (distance, coût, note éco, records) est affiché par insights.js
+  if (!saved) toast({ level: 'info', title: 'Nouveau trajet', message: 'Le précédent était trop court pour être enregistré.' });
 };
 
 // ------------------------------------------------------------ GPS
@@ -720,7 +720,8 @@ renderAbout();
 initDashboard(app);
 initModes(app);
 initLive(app);
-initTrips(app);
+const tripsUi = initTrips(app);
+initInsights(app, { openTrip: tripsUi.openTrip });
 initTools(app);
 initSettings(app);
 initRide(app);
@@ -733,6 +734,7 @@ initButtons(app, native);
 initAmbient(app, native);
 initCharge(app);
 initSysteme(app, native);
+initEnergy(app);
 route();
 // Le premier toucher autorise le son (sirène, bips) dans la WebView
 document.addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });

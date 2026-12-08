@@ -1,5 +1,6 @@
 // Recharge du véhicule : détection, temps restant, affichage, annonces.
 import { $, setText, toast } from './dom.js';
+import { chargeRecord } from '../stats.js';
 import { ChargeDetector } from '../charge.js';
 import { beep } from '../alerts.js';
 import { fmt } from '../units.js';
@@ -80,6 +81,14 @@ export function initCharge(app) {
   /** Une mesure du contrôleur (aussi appelée par les tests). */
   app.chargeSample = (s) => {
     const info = det.update(s, store.settings.battery);
+    if (session && info) {
+      // Heure des mesures (et non de l'horloge) : juste aussi quand les mesures arrivent en rafale
+      session.start ??= s.t;
+      session.last = s.t;
+      if (session.socStart == null && info.soc != null) session.socStart = info.soc;
+      if (info.soc != null) session.lastSoc = info.soc;
+      if (info.amps) { session.ampsSum += info.amps; session.ampsN++; }
+    }
     if (det.charging && !announcedTime && info?.stable && info.minutes > 0) {
       announcedTime = true;
       app.voice?.say('battery', `${info.target < 100 ? `Charge à ${info.target} pour cent` : 'Batterie pleine'} dans environ ${sayLeft(info.minutes)}`);
@@ -87,7 +96,10 @@ export function initCharge(app) {
     if (det.charging) scheduleRender();
   };
 
+  // Historique : début de la recharge (le % est connu à la première mesure suivie)
+  let session = null;
   det.addEventListener('start', () => {
+    session = { start: null, last: null, socStart: null, ampsSum: 0, ampsN: 0 };
     announcedTime = false;
     toast({ level: 'info', title: 'Recharge détectée', message: 'Le temps restant s\'affiche sur le tableau de bord.' });
     app.voice?.say('battery', 'Recharge détectée', { flush: true });
@@ -102,6 +114,19 @@ export function initCharge(app) {
   });
   det.addEventListener('end', (e) => {
     const { reason, soc } = e.detail;
+    // Fin : dernier niveau suivi pendant la charge (corrigé du courant), plus fiable que la mesure au débranchement
+    const socEnd = session?.lastSoc ?? soc;
+    if (session && session.socStart != null && socEnd != null) {
+      const durMin = (session.last - session.start) / 60000;
+      if (durMin >= 5 && socEnd - session.socStart >= 2) {
+        const rec = chargeRecord({
+          start: session.start, end: session.last, socStart: Math.round(session.socStart), socEnd: Math.round(socEnd),
+          amps: session.ampsN ? Math.round((session.ampsSum / session.ampsN) * 10) / 10 : null, reason,
+        }, store.settings.battery, store.settings.costs.kwhPrice);
+        store.setData('charges', [rec, ...store.data.charges].slice(0, 100));
+      }
+    }
+    session = null;
     const pct = soc == null ? '' : ` à ${fmt(soc, 0)} %`;
     if (reason === 'full') toast({ level: 'ok', title: 'Recharge terminée', message: `Batterie${pct}.` });
     else if (reason !== 'ride') toast({ level: 'info', title: 'Recharge arrêtée', message: `Chargeur débranché${pct}.` });

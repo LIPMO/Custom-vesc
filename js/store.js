@@ -39,6 +39,18 @@ export const DEFAULT_SETTINGS = {
   backup: { auto: true },
   // Module Magisk « RideDash Système » : anti-plantage (vu = dernier redémarrage imprévu signalé)
   systeme: { stabilite: true, relance: true, chargeMax: 80, tempMax: 45, vu: 0 },
+  // Coûts : prix de l'électricité, voiture de comparaison (CO₂ et argent économisés)
+  costs: { kwhPrice: 0.25, carL100: 6.5, fuelPrice: 1.85, carCo2: 140, gridCo2: 60, currency: '€' },
+  // Objectifs de distance (0 = aucun)
+  goals: { week: 0, month: 0 },
+  // Entretien : intervalles en km (0 = valeur conseillée)
+  maintenance: { alerts: true, bolts: 0, brakes: 0, tires: 0, connectors: 0, bearings: 0 },
+  // Sécurité : détection de chute et personne à prévenir
+  safety: { fall: false, contact: '', countdown: 30 },
+  // Interface : couleur d'accent, taille des chiffres, double tape pour changer d'écran
+  look: { accent: '', digits: 'normal', doubleTap: true, today: true, updateCheck: true },
+  // Annonces vocales supplémentaires
+  voiceExtra: { everyKm: 0, records: true, tempTrend: true },
   voice: { enabled: false, mode: true, battery: true, alerts: true, connection: true, perf: true },
 };
 
@@ -108,6 +120,17 @@ function setPath(obj, path, value) {
   o[keys[keys.length - 1]] = value;
 }
 
+const DATA_DEFAULTS = {
+  charges: [], // recharges terminées (les 100 dernières)
+  maintDone: {}, // km de l'odomètre au dernier entretien, par élément
+  maintLog: [], // carnet d'entretien : { t, km, text }
+  parking: null, // { lat, lon, acc, t } dernière position à l'arrêt
+  motorS: 0, // secondes de roulage cumulées (trajets enregistrés)
+  laps: [], // meilleurs tours : { t, s }
+  trips: {}, // noms et notes des trajets : { [id]: { name, note } }
+};
+const DATA_KEYS = Object.keys(DATA_DEFAULTS);
+
 class Store extends EventTarget {
   constructor() {
     super();
@@ -121,6 +144,15 @@ class Store extends EventTarget {
     this.faultLog = read('faultLog', []);
     this.learned = read('learned', { whPerKm: null, km: 0 });
     this.mcBackups = read('mcBackups', []);
+    // Données des fonctions ajoutées : recharges, entretien, stationnement, heures moteur…
+    this.data = {};
+    for (const k of DATA_KEYS) this.data[k] = read(`data.${k}`, DATA_DEFAULTS[k]);
+  }
+
+  setData(key, value) {
+    this.data[key] = value;
+    write(`data.${key}`, value);
+    this._emit(`data.${key}`);
   }
 
   setLearned(v) {
@@ -226,7 +258,7 @@ class Store extends EventTarget {
     return {
       app: 'custom-vesc', version: 1, exportedAt: new Date().toISOString(),
       settings: this.settings, modes: this.modes, activeModeId: this.activeModeId,
-      odometerKm: this.odometerKm, faultLog: this.faultLog, learned: this.learned, mcBackups: this.mcBackups, trips,
+      odometerKm: this.odometerKm, faultLog: this.faultLog, learned: this.learned, mcBackups: this.mcBackups, data: this.data, trips,
     };
   }
 
@@ -239,6 +271,9 @@ class Store extends EventTarget {
     if (Array.isArray(data.faultLog)) { this.faultLog = data.faultLog; write('faultLog', this.faultLog); }
     if (data.learned && typeof data.learned === 'object') { this.learned = data.learned; write('learned', this.learned); }
     if (Array.isArray(data.mcBackups)) { this.mcBackups = data.mcBackups.slice(0, 12); write('mcBackups', this.mcBackups); }
+    if (data.data && typeof data.data === 'object') {
+      for (const k of DATA_KEYS) if (k in data.data) { this.data[k] = data.data[k]; write(`data.${k}`, data.data[k]); }
+    }
     this._emit('all');
   }
 

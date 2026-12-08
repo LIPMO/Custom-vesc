@@ -269,6 +269,28 @@
         </div>
 
         <div class="card form">
+          <h3>Objectifs</h3>
+          <div id="goalBars"></div>
+          <div class="row2">
+            <label class="field"><span>Par semaine (km)</span><input type="number" min="0" max="5000" step="5" data-setting="goals.week"></label>
+            <label class="field"><span>Par mois (km)</span><input type="number" min="0" max="20000" step="10" data-setting="goals.month"></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Distance</h3>
+            <div class="segmented" id="periodKind"><button class="active" data-kind="week">Semaines</button><button data-kind="month">Mois</button></div>
+          </div>
+          <canvas id="periodChart" class="period-chart"></canvas>
+          <p class="muted small-text" id="periodTotal"></p>
+        </div>
+
+        <div class="card">
+          <h3>Records personnels</h3>
+          <div class="list" id="recordList"></div>
+        </div>
+
+        <div class="card form">
           <label class="switch-row">
             <span><b>Enregistrer le tracé GPS</b><small>Carte, dénivelé et export GPX (Strava, Komoot). Le GPS consomme un peu plus de batterie du téléphone.</small></span>
             <input type="checkbox" class="switch" data-setting="gps.record">
@@ -279,6 +301,8 @@
         <div class="section-head">
           <h3>Historique</h3>
           <div class="row">
+            <button class="btn small" id="btnMapAll"><svg><use href="#i-pin"/></svg>Carte</button>
+            <button class="btn small" id="btnCsvAll"><svg><use href="#i-download"/></svg>CSV</button>
             <button class="btn small" id="btnExportAll"><svg><use href="#i-download"/></svg>Sauvegarde</button>
             <label class="btn small"><svg><use href="#i-upload"/></svg>Restaurer<input type="file" accept="application/json,.json" id="importFile" hidden></label>
           </div>
@@ -293,6 +317,7 @@
           <a href="#/faults" class="list-item"><span class="li-icon"><svg><use href="#i-alert"/></svg></span><span class="li-main"><b>Journal des défauts</b><small>Historique des codes défaut et explications</small></span><span class="badge" id="faultCount" hidden>0</span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/terminal" class="list-item"><span class="li-icon"><svg><use href="#i-terminal"/></svg></span><span class="li-main"><b>Terminal</b><small>Commandes texte du firmware VESC</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/motor" class="list-item"><span class="li-icon"><svg><use href="#i-motor"/></svg></span><span class="li-main"><b>Test moteur</b><small>Faire tourner la roue levée, sens de rotation</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/energy" class="list-item"><span class="li-icon"><svg><use href="#i-battery"/></svg></span><span class="li-main"><b>Batterie et recharges</b><small>Santé, recharges, coût, économies</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/perf" class="list-item"><span class="li-icon"><svg><use href="#i-timer"/></svg></span><span class="li-main"><b>Performance</b><small>Chrono 0-25 / 0-50 km/h, 100 m, records</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/controls" class="list-item"><span class="li-icon"><svg><use href="#i-remote"/></svg></span><span class="li-main"><b>Boutons physiques</b><small>Touches volume et télécommande au guidon</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/backup" class="list-item"><span class="li-icon"><svg><use href="#i-save"/></svg></span><span class="li-main"><b>Sauvegarde config</b><small>Copie de la configuration du contrôleur, restauration</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
@@ -782,6 +807,35 @@
       </section>
 
       <!-- ============================================ À PROPOS -->
+      <section class="page" data-page="energy" data-title="Batterie et recharges" data-parent="more">
+        <div class="card">
+          <h3>Santé de la batterie</h3>
+          <div class="stat-grid" id="enHealth"></div>
+          <p class="muted small-text" id="enHealthNote"></p>
+          <button class="btn block" id="btnUseResistance" hidden></button>
+          <p class="muted small-text">La résistance interne est mesurée en roulant, à chaque accélération franche. Une valeur qui grimpe avec les mois signale une batterie qui vieillit.</p>
+        </div>
+        <div class="card">
+          <h3>Argent et CO₂ économisés</h3>
+          <div class="stat-grid" id="enSavings"></div>
+          <p class="muted small-text">Comparé à la même distance en voiture, électricité comptée à la prise (pertes du chargeur comprises).</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Recharges</h3><button class="btn small ghost danger-text" id="btnChargesClear" hidden>Effacer</button></div>
+          <div class="stat-grid" id="enChargeTotals"></div>
+          <div class="list" id="enCharges"></div>
+        </div>
+        <div class="card form">
+          <h3>Prix et comparaison</h3>
+          <label class="field"><span>Prix de l'électricité (par kWh)</span><input type="number" min="0" max="5" step="0.01" data-setting="costs.kwhPrice"></label>
+          <label class="field"><span>Voiture comparée : consommation (L/100 km)</span><input type="number" min="0" max="30" step="0.1" data-setting="costs.carL100"></label>
+          <label class="field"><span>Prix du carburant (par litre)</span><input type="number" min="0" max="5" step="0.01" data-setting="costs.fuelPrice"></label>
+          <label class="field"><span>CO₂ de la voiture (g/km)</span><input type="number" min="0" max="500" step="1" data-setting="costs.carCo2"></label>
+          <label class="field"><span>CO₂ de l'électricité (g/kWh)</span><input type="number" min="0" max="1200" step="1" data-setting="costs.gridCo2"><small>Environ 60 en France, 350 en Allemagne, 400 en moyenne mondiale.</small></label>
+          <label class="field"><span>Monnaie</span><select data-setting="costs.currency"><option value="€">€</option><option value="CHF">CHF</option><option value="$">$</option><option value="£">£</option></select></label>
+        </div>
+      </section>
+
       <section class="page" data-page="about" data-title="À propos" data-parent="more">
         <div class="card prose">
           <h3>RideDash</h3>
@@ -904,6 +958,10 @@
 
   <dialog id="tripDialog" class="sheet wide">
     <div class="sheet-head"><h2 id="tripTitle">Trajet</h2><button class="icon-btn" data-close aria-label="Fermer"><svg><use href="#i-x"/></svg></button></div>
+    <div class="trip-meta form">
+      <label class="field"><span>Nom</span><input type="text" id="tripName" maxlength="60" placeholder="ex. Tour du lac"></label>
+      <label class="field"><span>Note</span><textarea id="tripNote" rows="2" maxlength="500" placeholder="Météo, pression des pneus, réglages…"></textarea></label>
+    </div>
     <div class="stat-grid" id="tripStats"></div>
     <div class="trip-charts" id="tripCharts"></div>
     <div id="tripMapWrap" hidden>
@@ -916,6 +974,12 @@
       <button class="btn" id="tripCsv"><svg><use href="#i-download"/></svg>CSV</button>
       <button class="btn" id="tripGpx" hidden><svg><use href="#i-download"/></svg>GPX</button>
     </div>
+  </dialog>
+
+  <dialog id="mapAllDialog" class="sheet wide">
+    <div class="sheet-head"><h2>Tous les trajets</h2><button class="icon-btn" data-close aria-label="Fermer"><svg><use href="#i-x"/></svg></button></div>
+    <canvas id="mapAll" class="trip-map tall"></canvas>
+    <p class="muted small-text" id="mapAllInfo"></p>
   </dialog>
 
   <dialog id="calibDialog" class="sheet">
