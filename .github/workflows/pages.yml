@@ -81,7 +81,10 @@ jobs:
           jarsigner -verify ridedash.aab | tail -1
           ls -l ridedash.apk ridedash.aab
       - name: Module RideDash Système (Magisk / TWRP)
-        run: sh scripts/build-systeme.sh ridedash.apk "$VERSION_NAME" "$VERSION_CODE" ridedash-systeme.zip
+        run: |
+          owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')
+          sh scripts/build-systeme.sh ridedash.apk "$VERSION_NAME" "$VERSION_CODE" ridedash-systeme.zip \
+            "https://$owner.github.io/${GITHUB_REPOSITORY#*/}/systeme-update.json"
       - uses: actions/upload-artifact@v4
         with:
           name: custom-vesc-apk
@@ -115,6 +118,12 @@ jobs:
           mkdir _site
           cp -r index.html confidentialite.html manifest.webmanifest sw.js css js icons _site/
           cp apk/ridedash.apk _site/ridedash.apk
+          # Module Magisk + fichier de mise à jour : l'application Magisk propose toute seule la nouvelle version
+          cp apk/ridedash-systeme.zip _site/ridedash-systeme.zip
+          base="https://$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z').github.io/${GITHUB_REPOSITORY#*/}"
+          printf '{\n  "version": "v1.0.%s",\n  "versionCode": %s,\n  "zipUrl": "%s/ridedash-systeme.zip",\n  "changelog": "%s/systeme-changelog.md"\n}\n' \
+            "${{ github.run_number }}" "${{ github.run_number }}" "$base" "$base" > _site/systeme-update.json
+          { echo "# RideDash Système v1.0.${{ github.run_number }}"; echo; git log -1 --format=%B | grep -v -E '^(Co-Authored-By|Claude-Session):'; } > _site/systeme-changelog.md
           touch _site/.nojekyll
           # Nouvelle version du cache à chaque mise en ligne : les téléphones proposent la mise à jour
           sed -i "s/custom-vesc-v1.0.0/custom-vesc-${GITHUB_SHA::7}/" _site/sw.js

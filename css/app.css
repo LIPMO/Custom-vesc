@@ -684,3 +684,14 @@ body.sunlight .x-mode { border-left-width: 8px; }
 .x-chg { color: var(--ok) !important; font-weight: 800 !important; margin-left: 4px; white-space: nowrap; }
 body.vehicle-charging .x-batt-icon i.on { animation: chg-pulse 1.6s ease-in-out infinite; }
 @keyframes chg-pulse { 50% { opacity: .45; } }
+
+/* Module Magisk « RideDash Système » */
+#systemeCard h4 { margin: 14px 0 4px; font-size: 14px; }
+.sys-info { display: grid; gap: 6px; font-size: 13.5px; }
+.sys-info div { display: flex; justify-content: space-between; gap: 12px; }
+.sys-info span { color: var(--muted); flex-shrink: 0; }
+.sys-info b { text-align: right; font-weight: 600; }
+.sys-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sys-list li { padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--danger) 10%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); }
+.sys-list b { display: block; font-size: 13.5px; }
+.sys-list small { display: block; color: var(--muted); font-size: 12px; word-break: break-word; margin-top: 2px; }

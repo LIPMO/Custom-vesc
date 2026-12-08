@@ -37,6 +37,8 @@ export const DEFAULT_SETTINGS = {
     next: 'modeNext', prev: 'modePrev', play: 'status',
   },
   backup: { auto: true },
+  // Module Magisk « RideDash Système » : anti-plantage (vu = dernier redémarrage imprévu signalé)
+  systeme: { stabilite: true, relance: true, chargeMax: 80, tempMax: 45, vu: 0 },
   voice: { enabled: false, mode: true, battery: true, alerts: true, connection: true, perf: true },
 };
 

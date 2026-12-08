@@ -679,6 +679,49 @@
           <label class="switch-row"><span><b>Chrono de performance</b></span><input type="checkbox" class="switch" data-setting="voice.perf"></label>
           <button class="btn block" id="btnVoiceTest"><svg><use href="#i-voice"/></svg>Tester la voix</button>
         </div>
+        <div class="card form native-only" id="systemeCard">
+          <h3>Système (module Magisk)</h3>
+          <p class="muted small-text">Pour un téléphone rooté qui plante ou redémarre tout seul : le module <b>RideDash Système</b> note la cause de chaque redémarrage, relance RideDash, protège la batterie et bride le processeur.</p>
+          <div id="sysAbsent">
+            <p class="muted small-text">Module non détecté. Sur un téléphone avec Magisk (Zenfone 5Z, LineageOS…), installez <a href="https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash-systeme.zip">ridedash-systeme.zip</a> puis redémarrez (<a href="https://github.com/LIPMO/Custom-vesc/blob/main/docs/systeme-zenfone-5z.md">guide</a>). L'état apparaît ici 30 secondes après le démarrage.</p>
+          </div>
+          <div id="sysPresent" hidden>
+            <div class="sys-info" id="sysInfo"></div>
+            <h4>Redémarrages imprévus</h4>
+            <p class="muted small-text" id="sysCrashCount"></p>
+            <ul class="sys-list" id="sysCrashes"></ul>
+            <button class="btn block" id="btnSysReport" hidden><svg><use href="#i-download"/></svg>Partager le dernier rapport de plantage</button>
+            <h4>Anti-plantage</h4>
+            <label class="switch-row">
+              <span><b>Mode stabilité</b><small>Gros cœurs du processeur limités à 75 % : moins de chaleur et de pics de courant, première cause de plantage sur un téléphone à la batterie fatiguée. RideDash reste fluide.</small></span>
+              <input type="checkbox" class="switch" data-setting="systeme.stabilite">
+            </label>
+            <label class="switch-row">
+              <span><b>Relancer RideDash</b><small>S'il se ferme ou plante, il est rouvert dans les 30 secondes.</small></span>
+              <input type="checkbox" class="switch" data-setting="systeme.relance">
+            </label>
+            <label class="field">
+              <span>Limite de charge du téléphone</span>
+              <select data-setting="systeme.chargeMax" data-type="number">
+                <option value="0">Aucune (100 %)</option>
+                <option value="70">70 %</option>
+                <option value="80">80 % (conseillé, branché en permanence)</option>
+                <option value="90">90 %</option>
+              </select>
+              <small class="muted">Une batterie gardée à 100 % sur le véhicule gonfle et s'use : c'est une cause fréquente de redémarrages. La charge reprend 5 % en dessous.</small>
+            </label>
+            <label class="field">
+              <span>Couper la charge si la batterie dépasse</span>
+              <select data-setting="systeme.tempMax" data-type="number">
+                <option value="0">Jamais</option>
+                <option value="40">40 °C</option>
+                <option value="45">45 °C (conseillé)</option>
+                <option value="50">50 °C</option>
+              </select>
+            </label>
+            <button class="btn block" id="btnSysRefresh"><svg><use href="#i-refresh"/></svg>Actualiser</button>
+          </div>
+        </div>
       </section>
 
       <!-- ============================================ SAUVEGARDE CONFIG -->

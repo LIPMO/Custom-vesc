@@ -68,7 +68,7 @@ rm -f "$MODPATH/customize.sh"
 # Droits et contexte SELinux attendus par Magisk
 find "$MODPATH" -type d -exec chmod 0755 {} +
 find "$MODPATH" -type f -exec chmod 0644 {} +
-chmod 0755 "$MODPATH/service.sh" "$MODPATH/uninstall.sh"
+chmod 0755 "$MODPATH/service.sh" "$MODPATH/uninstall.sh" "$MODPATH/gardien.sh" "$MODPATH/commun.sh"
 chown -R 0:0 "$MODPATH" 2>/dev/null
 chcon -R u:object_r:system_file:s0 "$MODPATH" 2>/dev/null
 

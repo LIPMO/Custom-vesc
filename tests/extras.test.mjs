@@ -118,3 +118,16 @@ test('boutons : touches de télécommande reconnues', () => {
   assert.equal(webKey({ key: 'MediaPlayPause' }), 'play');
   assert.equal(webKey({ key: 'a' }), null);
 });
+
+test('module système : causes de redémarrage en clair et réglages envoyés', async () => {
+  const { causeText, configText, parseEtat } = await import('../js/ui/systeme.js');
+  assert.match(causeText('kernel_panic'), /noyau/);
+  assert.match(causeText('reboot', 'Watchdog bark! Now = 1'), /chien de garde/);
+  assert.match(causeText('shutdown,battery'), /Batterie vide/);
+  assert.match(causeText('shutdown,thermal'), /Surchauffe/);
+  assert.equal(causeText('reboot,userrequested'), 'Redémarrage normal');
+  assert.equal(configText({ stabilite: true, relance: false, chargeMax: 80, tempMax: 0 }), 'stabilite=1\nrelance=0\ncharge_max=80\ntemp_max=0\n');
+  assert.equal(parseEtat(''), null);
+  assert.equal(parseEtat('{"cassé'), null);
+  assert.equal(parseEtat('{"module":"v1","redemarrages":[]}').module, 'v1');
+});

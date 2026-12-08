@@ -95,6 +95,15 @@ window.CustomVescNative = {
     },
     onKey(handler) { return Dashboard.addListener('key', handler); },
   },
+  // Module Magisk « RideDash Système » : état (plantages, batterie, processeur) et réglages
+  systeme: {
+    async get() {
+      try { return await Dashboard.systeme(); } catch { return null; }
+    },
+    async setConfig(config) {
+      try { await Dashboard.systemeConfig({ config }); return true; } catch { return false; }
+    },
+  },
   // Capteur de lumière ambiante (lux)
   light: {
     async start(on) {

@@ -1,6 +1,6 @@
 # RideDash Système : un téléphone dédié au véhicule (Asus Zenfone 5Z)
 
-**RideDash Système** transforme un téléphone rooté, par exemple un **Asus Zenfone 5Z (ZS620KL)** avec TWRP, en **tableau de bord VESC dédié** : le téléphone démarre sur une animation RideDash, s'ouvre directement sur le compteur et se connecte tout seul au contrôleur.
+**RideDash Système** transforme un téléphone rooté, par exemple un **Asus Zenfone 5Z (ZS620KL)** avec TWRP, sous Android d'origine ou **LineageOS**, en **tableau de bord VESC dédié** : le téléphone démarre sur une animation RideDash, s'ouvre directement sur le compteur et se connecte tout seul au contrôleur.
 
 <p align="center"><img src="systeme-animation.png" width="600" alt="Animation de démarrage RideDash"></p>
 
@@ -17,6 +17,24 @@
 | ✅ **Autorisations** | Bluetooth et localisation (GPS des trajets) accordés d'office, Bluetooth activé à chaque démarrage. |
 | 🔋 **Pas de mise en veille** | RideDash est exclu de l'optimisation de batterie : Android ne coupe pas la connexion. |
 | 💡 **Écran allumé en charge** | Tant que le téléphone est branché (USB du véhicule), l'écran reste allumé. |
+| 🩺 **Cause des redémarrages** | À chaque redémarrage imprévu (plantage du noyau, téléphone figé, batterie vide, surchauffe), la cause et le dernier message du noyau sont notés. RideDash vous prévient à l'ouverture et garde les 10 derniers, avec un rapport complet à partager. |
+| ♻️ **Redémarrage automatique** | Après un plantage du noyau, le téléphone redémarre tout seul en 5 s au lieu de rester figé sur un écran noir. Le trajet en cours est repris. |
+| 🔁 **RideDash relancé** | S'il se ferme ou plante, il est rouvert dans les 30 secondes (au plus 5 fois en 10 minutes). |
+| 🔋 **Batterie protégée** | Charge limitée à 80 % (reprise à 75 %) et coupée au-dessus de 45 °C : un téléphone branché en permanence sur un véhicule garde sa batterie à 100 % et au chaud, elle gonfle et provoque des redémarrages. |
+| 🧊 **Mode stabilité** | Gros cœurs du processeur limités à 75 % de leur vitesse : moins de chaleur et de pics de courant. RideDash n'en a pas besoin pour rester fluide. |
+
+Tous ces réglages se changent dans **RideDash → Plus → Kiosque et écran → Système**, qui affiche aussi l'état du module (batterie, température, processeur, plantages).
+
+## Zenfone 5Z qui plante ou redémarre tout seul
+
+Ce téléphone a souvent des redémarrages imprévus, même sous Android d'origine. Les causes les plus fréquentes, de la plus probable à la moins probable :
+
+1. **Batterie fatiguée ou gonflée** : quand le processeur accélère, la tension s'effondre et le téléphone redémarre (souvent sans message, ou « watchdog »). Vérifiez que l'arrière n'est pas bombé. Le **mode stabilité** et la **limite de charge** réduisent nettement ce problème ; une batterie neuve le règle.
+2. **Chaleur** : téléphone en plein soleil, en charge, derrière une vitre. La coupure de charge à 45 °C aide ; évitez le soleil direct.
+3. **Logiciel** : un noyau ou une version de LineageOS instable. Le rapport de plantage (Système → Partager le dernier rapport) montre la fonction du noyau en cause : joignez-le à un signalement de bogue LineageOS si la même ligne revient à chaque fois.
+4. **Mémoire de stockage abîmée** (plus rare) : plantages aléatoires avec des messages « mmc », « ufs » ou « I/O error » dans le rapport.
+
+Sous LineageOS, **Paramètres → Batterie → Contrôle de la charge** fait la même chose que la limite de charge du module si votre version le propose : activez l'un ou l'autre, pas les deux.
 
 **Ce qui n'est pas touché** : la partition système (le module est *systemless* : Magisk superpose les fichiers au démarrage), vos données, le reste d'Android. Tout s'enlève en un clic depuis Magisk.
 
@@ -95,12 +113,15 @@ Le module reste installé (application système, animation, autorisations) ; vou
 
 ## Mettre à jour
 
+**Automatique** : l'application Magisk vérifie toute seule s'il existe une nouvelle version du module. Ouvrez **Magisk → Modules** : un bouton **Mettre à jour** apparaît sur RideDash Système ; touchez-le puis **Redémarrer**. L'application, l'animation et les scripts anti-plantage sont mis à jour d'un coup, vos réglages et trajets sont gardés.
+
+À la main :
 - Installez simplement le nouveau **ridedash.apk** par-dessus : il met à jour l'application système ;
 - ou installez le nouveau **ridedash-systeme.zip** depuis Magisk (étape 2), ce qui met aussi à jour l'animation et les scripts.
 
 ## Désinstaller
 
-**Depuis Magisk** : onglet **Modules** → **RideDash Système** → **Supprimer** → **Redémarrer**. Au démarrage suivant, l'animation Asus revient, le réglage d'écran en charge reprend sa valeur d'avant et le bureau Asus redevient l'écran d'accueil. Si RideDash avait aussi été installé en APK (avant le module, ou en mise à jour après), il reste comme application normale, éventuellement toujours écran d'accueil : choisissez le bureau Asus (voir plus haut) ou désinstallez-le comme les autres applis.
+**Depuis Magisk** : onglet **Modules** → **RideDash Système** → **Supprimer** → **Redémarrer**. Au démarrage suivant, l'animation d'origine revient, la charge et le processeur retrouvent leur fonctionnement normal, l'historique des plantages est effacé, le réglage d'écran en charge reprend sa valeur d'avant et le bureau Asus redevient l'écran d'accueil. Si RideDash avait aussi été installé en APK (avant le module, ou en mise à jour après), il reste comme application normale, éventuellement toujours écran d'accueil : choisissez le bureau Asus (voir plus haut) ou désinstallez-le comme les autres applis.
 
 **Depuis TWRP** : **Advanced → Terminal**, puis :
 
@@ -126,7 +147,7 @@ et **Reboot System** : Magisk retire le module proprement au démarrage. (Suppri
 
 ## Compatibilité
 
-Le module a été préparé pour le Zenfone 5Z mais fonctionne sur **tout téléphone Android 7 ou plus récent avec Magisk 20.4+**. L'installation (TWRP et Magisk) et les scripts de démarrage sont vérifiés automatiquement à chaque compilation (`tests/systeme.test.mjs`), mais **pas encore sur un vrai Zenfone 5Z** : faites bien la sauvegarde de l'étape 0.
+Le module a été préparé pour le Zenfone 5Z (Android d'origine ou LineageOS) mais fonctionne sur **tout téléphone Android 7 ou plus récent avec Magisk 20.4+**. La limite de charge demande un noyau qui expose la commande de charge (`battery_charging_enabled`, `charging_enabled` ou `input_suspend`, présente sur les Qualcomm comme le 5Z) ; sinon l'écran Système l'indique et le reste fonctionne. L'installation (TWRP et Magisk) et les scripts de démarrage sont vérifiés automatiquement à chaque compilation (`tests/systeme.test.mjs`), mais **pas encore sur un vrai Zenfone 5Z** : faites bien la sauvegarde de l'étape 0.
 
 Sans root, l'APK seul offre déjà le **mode tableau de bord et le kiosque** (connexion automatique, écran d'accueil, code, téléphone bloqué, réveil au branchement, luminosité, alarme, voix) : seules l'application système, l'animation de démarrage et les autorisations automatiques demandent le module.
 
@@ -136,8 +157,11 @@ Sans root, l'APK seul offre déjà le **mode tableau de bord et le kiosque** (co
 module.prop                         identité du module (ridedash_systeme)
 customize.sh                        installation depuis Magisk
 META-INF/…/update-binary            installation depuis TWRP ou Magisk
-service.sh                          à chaque démarrage : autorisations, Bluetooth,
-                                    batterie ; au premier : écran d'accueil, écran en charge
+service.sh                          à chaque démarrage : cause du redémarrage, autorisations,
+                                    Bluetooth, batterie ; au premier : écran d'accueil, écran en charge
+gardien.sh                          toutes les 30 s : relance de RideDash, limite de charge,
+                                    mode stabilité, état envoyé à l'appli
+commun.sh                           fonctions partagées (batterie, processeur)
 uninstall.sh                        à la suppression : remet l'ancien réglage d'écran
 system/app/RideDash/RideDash.apk    l'application (ajoutée à la compilation)
 system/media/bootanimation.zip      animation de démarrage (scripts/bootanimation.cjs)

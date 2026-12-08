@@ -31,6 +31,11 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.io.FileInputStream;
+import java.io.ByteArrayOutputStream;
 import java.util.List;
 import java.util.Locale;
 
@@ -185,6 +190,63 @@ public class DashboardPlugin extends Plugin {
         Intent intent = new Intent(Intent.ACTION_MAIN);
         intent.addCategory(Intent.CATEGORY_HOME);
         return intent;
+    }
+
+    // ------------------------------------------------------------ Module Magisk « RideDash Système »
+
+    /**
+     * Dossier d'échange avec le module : l'appli crée les fichiers (ils lui appartiennent),
+     * le module (root) lit « config » et remplit « etat.json » et « rapport.txt ».
+     */
+    private File systemeDir() throws Exception {
+        File dir = new File(getContext().getFilesDir(), "systeme");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new Exception("dossier systeme");
+        for (String name : new String[] { "etat.json", "rapport.txt", "config" }) {
+            File f = new File(dir, name);
+            if (!f.exists()) f.createNewFile();
+        }
+        return dir;
+    }
+
+    private static String readText(File f) {
+        try (FileInputStream in = new FileInputStream(f)) {
+            ByteArrayOutputStream buf = new ByteArrayOutputStream();
+            byte[] chunk = new byte[8192];
+            int n;
+            while ((n = in.read(chunk)) > 0 && buf.size() < 512 * 1024) buf.write(chunk, 0, n);
+            return new String(buf.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** État envoyé par le module (vide s'il n'est pas installé). */
+    @PluginMethod
+    public void systeme(PluginCall call) {
+        try {
+            File dir = systemeDir();
+            JSObject ret = new JSObject();
+            ret.put("etat", readText(new File(dir, "etat.json")));
+            ret.put("rapport", readText(new File(dir, "rapport.txt")));
+            ret.put("config", readText(new File(dir, "config")));
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject(e.getMessage());
+        }
+    }
+
+    /** Réglages du module (texte « clé=valeur »), lus par son gardien toutes les 30 s. */
+    @PluginMethod
+    public void systemeConfig(PluginCall call) {
+        try {
+            File f = new File(systemeDir(), "config");
+            try (FileOutputStream out = new FileOutputStream(f, false)) {
+                out.write(call.getString("config", "").getBytes(StandardCharsets.UTF_8));
+            }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject(e.getMessage());
+        }
     }
 
     /** RideDash est-il l'écran d'accueil par défaut ? */

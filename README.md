@@ -82,6 +82,9 @@ Plus de captures dans [`docs/photos`](docs/photos).
   <img src="docs/photos/20-recharge-tableau.png" alt="Recharge détectée : temps restant sur le tableau de bord" width="25%">
   <img src="docs/photos/21-recharge-cross.png" alt="Recharge sur l'écran Cross" width="70%">
 </p>
+<p>
+  <img src="docs/photos/22-systeme.png" alt="Module Système : redémarrages imprévus et anti-plantage" width="30%">
+</p>
 
 ## Utiliser l'application
 
@@ -104,7 +107,7 @@ L'APK est compilé par **GitHub Actions** à chaque envoi sur la branche par dé
 
 ### Téléphone dédié (Zenfone 5Z, TWRP, Magisk)
 
-Pour un vieux téléphone fixé en permanence sur le véhicule : dans l'APK, **Plus → Kiosque et écran** fait de RideDash l'écran d'accueil (connexion automatique, orientation fixe) et un vrai kiosque : code d'accès, téléphone bloqué sur l'appli, écran allumé au branchement, luminosité, économiseur, alarme antivol et annonces vocales. Sur un téléphone rooté (par exemple un **Asus Zenfone 5Z** avec TWRP), le module Magisk **RideDash Système** va plus loin : application système, animation de démarrage RideDash, autorisations accordées d'office, pas de mise en veille par l'économiseur de batterie.
+Pour un vieux téléphone fixé en permanence sur le véhicule : dans l'APK, **Plus → Kiosque et écran** fait de RideDash l'écran d'accueil (connexion automatique, orientation fixe) et un vrai kiosque : code d'accès, téléphone bloqué sur l'appli, écran allumé au branchement, luminosité, économiseur, alarme antivol et annonces vocales. Sur un téléphone rooté (par exemple un **Asus Zenfone 5Z** avec TWRP), le module Magisk **RideDash Système** va plus loin : application système, animation de démarrage RideDash, autorisations accordées d'office, pas de mise en veille par l'économiseur de batterie, et **anti-plantage** (cause de chaque redémarrage notée et affichée dans l'appli, redémarrage automatique après un plantage du noyau, RideDash relancé s'il se ferme, charge limitée à 80 % et coupée à chaud, mode stabilité du processeur). Compatible Android d'origine et LineageOS.
 
 📦 **[Télécharger ridedash-systeme.zip](https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash-systeme.zip)** · guide pas à pas : [`docs/systeme-zenfone-5z.md`](docs/systeme-zenfone-5z.md)
 

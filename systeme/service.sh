@@ -3,15 +3,63 @@
 # (exécuté par Magisk, en root, une fois Android démarré).
 
 MODDIR=${0%/*}
-PKG=com.ridedash.app
 LOG=$MODDIR/ridedash.log
-
-log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"; }
+. "$MODDIR/commun.sh"
 
 until [ "$(getprop sys.boot_completed)" = "1" ]; do sleep 2; done
 sleep 3
 : > "$LOG"
-log "Android $(getprop ro.build.version.release) sur $(getprop ro.product.model)"
+log "Android $(getprop ro.build.version.release) sur $(getprop ro.product.model)$( [ -n "$(getprop ro.lineage.version)" ] && echo " (LineageOS $(getprop ro.lineage.version))")"
+
+# ---------------------------------------------------------------- Pourquoi le téléphone a-t-il redémarré ?
+# Android note la cause (sys.boot.reason) ; après un plantage du noyau, son dernier message
+# reste en mémoire (pstore / last_kmsg). On garde un rapport des 10 derniers plantages.
+mkdir -p "$MEM/rapports"
+RAISON=$(getprop sys.boot.reason)
+RAISON_BOOT=$(getprop ro.boot.bootreason)
+PSTORE=$SYS/fs/pstore
+DETAIL=
+INATTENDU=0
+for f in "$PSTORE"/dmesg-ramoops-* "$PSTORE"/console-ramoops* "$PROC/last_kmsg"; do
+  [ -f "$f" ] || continue
+  l=$(grep -a -m 1 -E 'Kernel panic|Unable to handle kernel|Internal error:|BUG:|watchdog|Watchdog bark|SError|Fatal exception' "$f" 2>/dev/null)
+  if [ -n "$l" ]; then DETAIL=$(esc "$(echo "$l" | sed 's/^\[[^]]*\] *//')"); INATTENDU=1; fi
+  case "$f" in *dmesg-ramoops*) INATTENDU=1 ;; esac
+  [ -n "$DETAIL" ] && break
+done
+case "$RAISON $RAISON_BOOT" in
+  *panic*|*watchdog*|*wdog*|*wdt*|*bark*|*bite*|*oops*|*hw_reset*|*hard_reset*|*crash*|*thermal*|*battery*|*undervolt*|*brownout*|*abnormal*) INATTENDU=1 ;;
+esac
+NOW=$(date +%s)
+echo "$NOW" > "$MEM/demarrage"
+echo "${RAISON:-$RAISON_BOOT}" > "$MEM/raison"
+if [ "$INATTENDU" = 1 ]; then
+  echo "$NOW|$(esc "${RAISON:-$RAISON_BOOT}")|$DETAIL" >> "$MEM/historique"
+  tail -n 10 "$MEM/historique" > "$MEM/historique.tmp" && mv "$MEM/historique.tmp" "$MEM/historique"
+  r=$MEM/rapports/$(date '+%Y%m%d-%H%M%S').txt
+  {
+    echo "RideDash Système : redémarrage imprévu"
+    echo "Date : $(date)"
+    echo "Appareil : $(getprop ro.product.model) ($(getprop ro.product.device)), Android $(getprop ro.build.version.release) $(getprop ro.lineage.version)"
+    echo "Noyau : $(uname -r 2>/dev/null)"
+    echo "Cause notée par Android : ${RAISON:-?} / ${RAISON_BOOT:-?}"
+    for f in "$PSTORE"/dmesg-ramoops-* "$PSTORE"/console-ramoops* "$PROC/last_kmsg"; do
+      [ -f "$f" ] || continue
+      echo; echo "===== $f (fin) ====="
+      tail -n 150 "$f" 2>/dev/null
+    done
+  } > "$r" 2>/dev/null
+  ls -1t "$MEM/rapports"/*.txt 2>/dev/null | tail -n +11 | while read -r old; do rm -f "$old"; done
+  log "redémarrage imprévu : ${RAISON:-$RAISON_BOOT} $DETAIL (rapport $r)"
+else
+  log "démarrage normal (${RAISON:-$RAISON_BOOT})"
+fi
+
+# Plantage du noyau : redémarrer tout seul après 5 s au lieu de rester figé sur un écran noir
+p=$(lire "$PROC/sys/kernel/panic")
+if [ "$p" = 0 ] || [ -z "$p" ]; then
+  echo 5 > "$PROC/sys/kernel/panic" 2>/dev/null && log "redémarrage automatique après un plantage du noyau"
+fi
 
 if ! pm path "$PKG" >/dev/null 2>&1; then
   log "RideDash introuvable : rien à faire"
@@ -19,12 +67,13 @@ if ! pm path "$PKG" >/dev/null 2>&1; then
 fi
 
 # Autorisations : Bluetooth (appareils à proximité), localisation (GPS ; Bluetooth sur Android 11 et moins)
-for perm in BLUETOOTH_SCAN BLUETOOTH_CONNECT ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do
+for perm in BLUETOOTH_SCAN BLUETOOTH_CONNECT ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do
   pm grant "$PKG" "android.permission.$perm" >/dev/null 2>&1 && log "autorisation $perm"
 done
 
 # Pas de mise en veille de RideDash par l'économiseur de batterie
 dumpsys deviceidle whitelist "+$PKG" >/dev/null 2>&1 && log "exclu de l'optimisation de batterie"
+cmd appops set "$PKG" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1
 
 # Bluetooth allumé
 if svc bluetooth enable >/dev/null 2>&1 || cmd bluetooth_manager enable >/dev/null 2>&1; then
@@ -48,3 +97,6 @@ if [ ! -f "$MODDIR/.premier-demarrage" ]; then
 fi
 
 log "terminé"
+
+# Gardien : relance RideDash, limite de charge, mode stabilité, état pour l'appli (toutes les 30 s)
+[ -n "$RIDEDASH_SANS_GARDIEN" ] || nohup sh "$MODDIR/gardien.sh" >/dev/null 2>&1 &
