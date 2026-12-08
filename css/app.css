@@ -711,3 +711,21 @@ textarea:focus { border-color: var(--accent); }
 .list-item.static { cursor: default; }
 .section-head { flex-wrap: wrap; row-gap: 8px; }
 .section-head .row { flex-wrap: wrap; justify-content: flex-end; }
+
+/* Entretien, stationnement, chrono de tour, chute */
+.maint { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.maint:last-child { border-bottom: 0; }
+.maint-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.maint small { color: var(--muted); }
+.maint .progress { margin-top: 0; }
+.maint.due .progress div { background: var(--warn); }
+.maint.due small { color: var(--warn); }
+.park-row { display: flex; align-items: center; gap: 12px; }
+.park-row small { display: block; }
+.lap-list { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--muted); }
+.lap-list span { padding: 4px 8px; border-radius: 8px; background: var(--surface-2); }
+.lap-list span.best { color: var(--ok); font-weight: 700; }
+.fall-dialog { text-align: center; }
+.fall-count { font-size: 72px; font-weight: 800; color: var(--danger); line-height: 1; margin: 10px 0; font-variant-numeric: tabular-nums; }
+.btn.big { min-height: 64px; font-size: 20px; }
+#maintAdd input { flex: 1; }

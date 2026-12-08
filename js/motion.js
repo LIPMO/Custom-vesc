@@ -51,7 +51,11 @@ export class MotionTracker extends EventTarget {
     const t = e.timeStamp ?? performance.now();
     const dt = this.lastMotionT == null ? 0.02 : Math.min(0.2, Math.max(0.001, (t - this.lastMotionT) / 1000));
     this.lastMotionT = t;
-    if (ag && Number.isFinite(ag.x)) this.updateGravity([ag.x, ag.y ?? 0, ag.z ?? 0], dt);
+    if (ag && Number.isFinite(ag.x)) {
+      this.updateGravity([ag.x, ag.y ?? 0, ag.z ?? 0], dt);
+      // Choc (détection de chute) : plus forte accélération brute depuis la dernière lecture
+      this.peakG = Math.max(this.peakG || 0, Math.hypot(ag.x, ag.y ?? 0, ag.z ?? 0) / G);
+    }
     if (rr && Number.isFinite(rr.alpha)) {
       this.hasGyro = true;
       this.updateRotation({ alpha: rr.alpha, beta: rr.beta ?? 0, gamma: rr.gamma ?? 0 }, dt);
@@ -98,6 +102,13 @@ export class MotionTracker extends EventTarget {
 
   smooth(prev, next, dt, tau) {
     return prev + (1 - Math.exp(-dt / tau)) * (next - prev);
+  }
+
+  /** Plus fort choc mesuré par le téléphone depuis le dernier appel (en g, 1 = au repos). */
+  takePeak() {
+    const p = this.peakG || 0;
+    this.peakG = 0;
+    return p;
   }
 
   /** Force G totale (longitudinale + latérale). */

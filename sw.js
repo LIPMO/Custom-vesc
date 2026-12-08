@@ -40,6 +40,7 @@ const ASSETS = [
   './js/ui/systeme.js',
   './js/ui/energy.js',
   './js/ui/insights.js',
+  './js/ui/ride-extras.js',
   './js/stats.js',
   './js/ui/backup.js',
   './js/ui/buttons.js',

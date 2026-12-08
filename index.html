@@ -125,6 +125,10 @@
           <small class="muted" id="chgRate"></small>
         </div>
 
+        <div class="card park-card" id="parkCard" hidden>
+          <div class="park-row"><span class="li-icon"><svg><use href="#i-pin"/></svg></span><div class="grow"><b>Véhicule garé ici</b><small class="muted park-when"></small></div>
+          <a class="btn small park-go" target="_blank" rel="noopener">Itinéraire</a></div>
+        </div>
         <div class="card connect-cta" id="connectCta">
           <div>
             <h2>Aucun contrôleur connecté</h2>
@@ -318,6 +322,7 @@
           <a href="#/terminal" class="list-item"><span class="li-icon"><svg><use href="#i-terminal"/></svg></span><span class="li-main"><b>Terminal</b><small>Commandes texte du firmware VESC</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/motor" class="list-item"><span class="li-icon"><svg><use href="#i-motor"/></svg></span><span class="li-main"><b>Test moteur</b><small>Faire tourner la roue levée, sens de rotation</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/energy" class="list-item"><span class="li-icon"><svg><use href="#i-battery"/></svg></span><span class="li-main"><b>Batterie et recharges</b><small>Santé, recharges, coût, économies</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/maintenance" class="list-item"><span class="li-icon"><svg><use href="#i-gear"/></svg></span><span class="li-main"><b>Entretien</b><small>Rappels, carnet, heures moteur, stationnement</small></span><span class="badge" id="maintBadge" hidden>0</span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/perf" class="list-item"><span class="li-icon"><svg><use href="#i-timer"/></svg></span><span class="li-main"><b>Performance</b><small>Chrono 0-25 / 0-50 km/h, 100 m, records</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/controls" class="list-item"><span class="li-icon"><svg><use href="#i-remote"/></svg></span><span class="li-main"><b>Boutons physiques</b><small>Touches volume et télécommande au guidon</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/backup" class="list-item"><span class="li-icon"><svg><use href="#i-save"/></svg></span><span class="li-main"><b>Sauvegarde config</b><small>Copie de la configuration du contrôleur, restauration</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
@@ -529,6 +534,15 @@
         </div>
 
         <div class="card form">
+          <h3>Sécurité</h3>
+          <label class="switch-row"><span><b>Détection de chute</b><small>Choc fort mesuré par le téléphone puis véhicule à l'arrêt : compte à rebours, puis SMS avec votre position à la personne choisie (le téléphone doit être fixé au véhicule).</small></span><input type="checkbox" class="switch" data-setting="safety.fall"></label>
+          <label class="field"><span>Personne à prévenir (téléphone)</span><input type="text" inputmode="tel" data-setting="safety.contact" placeholder="06 12 34 56 78"></label>
+          <label class="field"><span>Compte à rebours (s)</span><input type="number" min="10" max="120" step="5" data-setting="safety.countdown"></label>
+          <button class="btn block" id="btnFallTest"><svg><use href="#i-alert"/></svg>Tester l'alerte</button>
+          <p class="muted small-text">Le SMS s'ouvre prêt à envoyer dans l'appli Messages : Android demande de toucher Envoyer. Ce n'est pas un service d'urgence.</p>
+        </div>
+
+        <div class="card form">
           <h3>Connexion et acquisition</h3>
           <label class="field"><span>Fréquence de rafraîchissement</span>
             <select data-setting="telemetry.rateHz" data-type="number">
@@ -702,6 +716,9 @@
           <label class="switch-row"><span><b>Alertes</b><small>Surchauffe, défaut, batterie faible.</small></span><input type="checkbox" class="switch" data-setting="voice.alerts"></label>
           <label class="switch-row"><span><b>Connexion</b></span><input type="checkbox" class="switch" data-setting="voice.connection"></label>
           <label class="switch-row"><span><b>Chrono de performance</b></span><input type="checkbox" class="switch" data-setting="voice.perf"></label>
+          <label class="switch-row"><span><b>Bilan et records</b><small>Fin de trajet : distance, note éco, records battus.</small></span><input type="checkbox" class="switch" data-setting="voiceExtra.records"></label>
+          <label class="switch-row"><span><b>Surchauffe anticipée</b><small>Prévient avant d'atteindre la limite quand la température monte vite.</small></span><input type="checkbox" class="switch" data-setting="voiceExtra.tempTrend"></label>
+          <label class="field"><span>Point d'étape</span><select data-setting="voiceExtra.everyKm" data-type="number"><option value="0">Jamais</option><option value="1">Tous les 1 km</option><option value="2">Tous les 2 km</option><option value="5">Tous les 5 km</option><option value="10">Tous les 10 km</option></select><small class="muted">Distance, vitesse moyenne et batterie.</small></label>
           <button class="btn block" id="btnVoiceTest"><svg><use href="#i-voice"/></svg>Tester la voix</button>
         </div>
         <div class="card form native-only" id="systemeCard">
@@ -800,6 +817,19 @@
           <div class="perf-table" id="perfTable"></div>
         </div>
         <div class="card">
+          <div class="card-head"><h3>Chrono de tour (circuit)</h3><button class="btn small ghost" id="lapClear"><svg><use href="#i-trash"/></svg></button></div>
+          <div class="stat-grid three">
+            <div class="stat"><span>Tour en cours</span><b id="lapCurrent">–</b></div>
+            <div class="stat"><span>Dernier</span><b id="lapLast">–</b></div>
+            <div class="stat"><span>Meilleur</span><b id="lapBest">–</b></div>
+          </div>
+          <div class="lap-list" id="lapList"></div>
+          <button class="btn primary block" id="lapStart"><svg><use href="#i-flag"/></svg>Départ : ligne ici</button>
+          <button class="btn block" id="lapStop" hidden>Arrêter</button>
+          <p class="muted small-text" id="lapRecords"></p>
+          <p class="muted small-text">Placez-vous sur la ligne et touchez Départ : chaque passage à moins de 15 m de ce point termine un tour (GPS, à découvert). Terrain privé uniquement.</p>
+        </div>
+        <div class="card">
           <div class="card-head"><h3>Historique</h3><button class="btn small ghost" id="btnPerfClear"><svg><use href="#i-trash"/></svg>Effacer</button></div>
           <div class="list" id="perfHistory"></div>
           <p class="muted small-text">Départ arrêté : arrêtez-vous une seconde, le chrono s'arme, puis accélérez à fond. Le passage s'arrête quand vous relâchez. Mesures faites avec la vitesse du contrôleur (10 mesures par seconde, passages interpolés). Terrain privé uniquement.</p>
@@ -833,6 +863,40 @@
           <label class="field"><span>CO₂ de la voiture (g/km)</span><input type="number" min="0" max="500" step="1" data-setting="costs.carCo2"></label>
           <label class="field"><span>CO₂ de l'électricité (g/kWh)</span><input type="number" min="0" max="1200" step="1" data-setting="costs.gridCo2"><small>Environ 60 en France, 350 en Allemagne, 400 en moyenne mondiale.</small></label>
           <label class="field"><span>Monnaie</span><select data-setting="costs.currency"><option value="€">€</option><option value="CHF">CHF</option><option value="$">$</option><option value="£">£</option></select></label>
+        </div>
+      </section>
+
+      <section class="page" data-page="maintenance" data-title="Entretien" data-parent="more">
+        <div class="card">
+          <div class="stat-grid">
+            <div class="stat"><span>Odomètre</span><b id="maintOdo">–</b></div>
+            <div class="stat"><span>Heures moteur</span><b id="maintHours">–</b></div>
+          </div>
+        </div>
+        <div class="card park-card" id="parkCard2" hidden>
+          <div class="park-row"><span class="li-icon"><svg><use href="#i-pin"/></svg></span><div class="grow"><b>Dernière position du véhicule</b><small class="muted park-when"></small></div>
+          <a class="btn small park-go" target="_blank" rel="noopener">Itinéraire</a></div>
+        </div>
+        <button class="btn block" id="btnParkHere"><svg><use href="#i-pin"/></svg>Noter la position du véhicule ici</button>
+        <div class="card">
+          <h3>Rappels</h3>
+          <div id="maintList"></div>
+        </div>
+        <div class="card">
+          <h3>Carnet d'entretien</h3>
+          <form class="row" id="maintAdd"><input type="text" id="maintText" maxlength="200" placeholder="ex. Pneu arrière changé"><button class="btn primary" type="submit"><svg><use href="#i-plus"/></svg></button></form>
+          <div class="list" id="maintLog"></div>
+        </div>
+        <div class="card form">
+          <h3>Intervalles (km, 0 = conseillé)</h3>
+          <label class="switch-row"><span><b>Rappel à l'ouverture</b><small>Une fois par jour quand un entretien est dû.</small></span><input type="checkbox" class="switch" data-setting="maintenance.alerts"></label>
+          <div class="row2">
+            <label class="field"><span>Visserie (300)</span><input type="number" min="0" max="20000" step="50" data-setting="maintenance.bolts"></label>
+            <label class="field"><span>Freins (1500)</span><input type="number" min="0" max="20000" step="100" data-setting="maintenance.brakes"></label>
+            <label class="field"><span>Pneus (2500)</span><input type="number" min="0" max="20000" step="100" data-setting="maintenance.tires"></label>
+            <label class="field"><span>Connecteurs (2000)</span><input type="number" min="0" max="20000" step="100" data-setting="maintenance.connectors"></label>
+            <label class="field"><span>Roulements (5000)</span><input type="number" min="0" max="50000" step="500" data-setting="maintenance.bearings"></label>
+          </div>
         </div>
       </section>
 
@@ -995,6 +1059,18 @@
     <div class="sheet-actions">
       <button class="btn" data-close>Fermer</button>
       <button class="btn primary" id="cApply" disabled>Appliquer</button>
+    </div>
+  </dialog>
+
+  <dialog id="fallDialog" class="sheet small fall-dialog">
+    <h2>Chute détectée ?</h2>
+    <p class="muted" id="fallG"></p>
+    <div class="fall-count" id="fallCount">30</div>
+    <p class="muted small-text">Sans réponse, le SMS d'alerte avec votre position s'ouvre à la fin du compte à rebours.</p>
+    <button class="btn primary block big" id="fallOk">Je vais bien</button>
+    <div class="row">
+      <button class="btn grow danger-text" id="fallSend">Envoyer l'alerte</button>
+      <button class="btn grow" id="fallCall">Appeler</button>
     </div>
   </dialog>
 
