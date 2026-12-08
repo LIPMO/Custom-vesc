@@ -52,6 +52,9 @@
       <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
       <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/></symbol>
       <symbol id="i-kiosk" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 6h4"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+      <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></symbol>
+      <symbol id="i-remote" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.6"/><path d="M12 11.5v5M9.5 14h5"/></symbol>
       <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M9 2h6M19 6l-1.5 1.5"/></symbol>
       <symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 0 1 10 0v6"/><path d="M5 21h14v-3H5zM12 2v2M4.2 5.2l1.4 1.4M19.8 5.2l-1.4 1.4"/></symbol>
       <symbol id="i-voice" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
@@ -111,13 +114,7 @@
               <div class="x-regen"><small>FREIN RÉGÉN.</small><b id="xRegen">100 %</b></div>
             </div>
           </div>
-          <div class="x-stats">
-            <div id="xTileFet"><small>CONTRÔLEUR</small><b><span id="xTempFet">–</span><i class="u-temp">°C</i></b></div>
-            <div id="xTileMotor"><small>MOTEUR</small><b><span id="xTempMotor">–</span><i class="u-temp">°C</i></b></div>
-            <div><small>AUTONOMIE</small><b><span id="xRange">–</span><i class="u-dist">km</i></b></div>
-            <div><small>TRAJET</small><b><span id="xTrip">0,0</span><i class="u-dist">km</i></b></div>
-            <div><small>TENSION</small><b><span id="xVolt">–</span><i>V</i></b></div>
-          </div>
+          <div class="x-stats" id="xStats"></div>
           <button class="x-status" id="xStatus" hidden></button>
         </div>
 
@@ -264,6 +261,14 @@
           <div class="stat-grid" id="tTotals"></div>
         </div>
 
+        <div class="card form">
+          <label class="switch-row">
+            <span><b>Enregistrer le tracé GPS</b><small>Carte, dénivelé et export GPX (Strava, Komoot). Le GPS consomme un peu plus de batterie du téléphone.</small></span>
+            <input type="checkbox" class="switch" data-setting="gps.record">
+          </label>
+          <p class="muted small" id="gpsState" hidden></p>
+        </div>
+
         <div class="section-head">
           <h3>Historique</h3>
           <div class="row">
@@ -282,6 +287,8 @@
           <a href="#/terminal" class="list-item"><span class="li-icon"><svg><use href="#i-terminal"/></svg></span><span class="li-main"><b>Terminal</b><small>Commandes texte du firmware VESC</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/motor" class="list-item"><span class="li-icon"><svg><use href="#i-motor"/></svg></span><span class="li-main"><b>Test moteur</b><small>Faire tourner la roue levée, sens de rotation</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/perf" class="list-item"><span class="li-icon"><svg><use href="#i-timer"/></svg></span><span class="li-main"><b>Performance</b><small>Chrono 0-25 / 0-50 km/h, 100 m, records</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/controls" class="list-item"><span class="li-icon"><svg><use href="#i-remote"/></svg></span><span class="li-main"><b>Boutons physiques</b><small>Touches volume et télécommande au guidon</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/backup" class="list-item"><span class="li-icon"><svg><use href="#i-save"/></svg></span><span class="li-main"><b>Sauvegarde config</b><small>Copie de la configuration du contrôleur, restauration</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/kiosk" class="list-item"><span class="li-icon"><svg><use href="#i-kiosk"/></svg></span><span class="li-main"><b>Kiosque et écran</b><small>Téléphone dédié, code, luminosité, alarme, voix</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/settings" class="list-item"><span class="li-icon"><svg><use href="#i-gear"/></svg></span><span class="li-main"><b>Réglages</b><small>Véhicule, batterie, unités, alertes, connexion</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/about" class="list-item"><span class="li-icon"><svg><use href="#i-info"/></svg></span><span class="li-main"><b>À propos et aide</b><small>Compatibilité, installation, conseils</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
@@ -430,7 +437,8 @@
           </label>
           <label class="field"><span>Capacité (Ah)</span><input type="number" min="1" max="200" step="0.5" data-setting="battery.capacityAh"></label>
           <label class="field"><span>Résistance interne du pack (mΩ)</span><input type="number" min="0" max="2000" step="5" data-setting="battery.resistanceMohm"><small>Compense la chute de tension à l'accélération pour un pourcentage stable. 0 pour désactiver.</small></label>
-          <label class="field"><span>Consommation estimée (Wh/km)</span><input type="number" min="3" max="200" step="1" data-setting="battery.defaultConsumption"><small>Sert au calcul d'autonomie en début de trajet, avant d'avoir assez de mesures.</small></label>
+          <label class="field"><span>Consommation estimée (Wh/km)</span><input type="number" min="3" max="200" step="1" data-setting="battery.defaultConsumption"><small>Sert au calcul d'autonomie tant que l'appli n'a pas appris votre consommation réelle.</small></label>
+          <div class="learned-row"><span id="learnedInfo" class="muted">Consommation apprise : pas encore de trajet.</span><button class="btn small" type="button" id="btnLearnedReset">Oublier</button></div>
         </div>
 
         <div class="card form">
@@ -442,7 +450,12 @@
             <select data-setting="units.temp"><option value="c">°C</option><option value="f">°F</option></select>
           </label>
           <label class="field"><span>Thème</span>
-            <select data-setting="display.theme"><option value="dark">Sombre</option><option value="light">Clair</option><option value="auto">Automatique</option></select>
+            <select data-setting="display.theme"><option value="dark">Sombre</option><option value="light">Clair</option><option value="auto">Automatique (jour / nuit)</option></select>
+            <small>Automatique : selon la lumière ambiante (capteur du téléphone dans l'application Android), sinon selon le réglage clair / sombre du téléphone.</small>
+          </label>
+          <label class="field"><span>Mode plein soleil</span>
+            <select data-setting="display.sun"><option value="auto">Automatique (capteur de lumière)</option><option value="on">Toujours</option><option value="off">Jamais</option></select>
+            <small>Fond blanc, chiffres noirs très épais et luminosité au maximum, pour lire l'écran en plein soleil.</small>
           </label>
           <label class="field"><span>Écran du mode conduite</span>
             <select data-setting="display.style">
@@ -454,6 +467,13 @@
           <label class="switch-row">
             <span><b>Miroir (affichage tête haute)</b><small>Image inversée, à lire en reflet sur un pare-brise ou une visière.</small></span>
             <input type="checkbox" class="switch" data-setting="display.mirror">
+          </label>
+          <div class="tile-head"><b>Cases de l'écran Cross</b><button class="btn small" type="button" id="btnTilesReset">Par défaut</button></div>
+          <p class="muted small">En portrait, les 3 premières cases sont sur la première ligne.</p>
+          <div class="tile-slots" id="tileSlots"></div>
+          <label class="switch-row">
+            <span><b>Inverser gauche / droite de l'inclinaison</b><small>Si l'angle s'affiche du mauvais côté dans les virages.</small></span>
+            <input type="checkbox" class="switch" data-setting="display.leanInvert">
           </label>
           <label class="field"><span>Graduation max du compteur (<span class="u-speed">km/h</span>)</span><input type="number" min="0" max="200" step="5" data-setting="display.gaugeMax" data-unit="speed"><small>0 = automatique selon le mode actif.</small></label>
           <label class="switch-row">
@@ -470,6 +490,7 @@
           <label class="field"><span>Bip de vitesse au-delà de (<span class="u-speed">km/h</span>)</span><input type="number" min="0" max="200" step="1" data-setting="alerts.speedWarn" data-unit="speed"><small>0 = désactivé.</small></label>
           <label class="switch-row"><span><b>Son</b></span><input type="checkbox" class="switch" data-setting="alerts.sound"></label>
           <label class="switch-row"><span><b>Vibration</b></span><input type="checkbox" class="switch" data-setting="alerts.vibrate"></label>
+          <label class="switch-row"><span><b>Alerte retour</b><small>Prévient quand la batterie couvre à peine le chemin déjà parcouru.</small></span><input type="checkbox" class="switch" data-setting="alerts.returnWarn"></label>
         </div>
 
         <div class="card form">
@@ -647,6 +668,45 @@
           <label class="switch-row"><span><b>Connexion</b></span><input type="checkbox" class="switch" data-setting="voice.connection"></label>
           <label class="switch-row"><span><b>Chrono de performance</b></span><input type="checkbox" class="switch" data-setting="voice.perf"></label>
           <button class="btn block" id="btnVoiceTest"><svg><use href="#i-voice"/></svg>Tester la voix</button>
+        </div>
+      </section>
+
+      <!-- ============================================ SAUVEGARDE CONFIG -->
+      <section class="page" data-page="backup" data-title="Sauvegarde config" data-parent="more">
+        <div class="card">
+          <h3>Configuration du contrôleur</h3>
+          <p class="muted">Copie exacte de la configuration moteur et des applis (accélérateur, UART…) lue dans le VESC. Si un réglage tourne mal, restaurez une copie : le contrôleur revient à l'état sauvegardé.</p>
+          <div class="row">
+            <button class="btn primary grow" id="btnBackupNow"><svg><use href="#i-save"/></svg>Sauvegarder maintenant</button>
+            <label class="btn"><svg><use href="#i-upload"/></svg>Importer<input type="file" accept="application/json,.json" id="backupImport" hidden></label>
+          </div>
+          <p class="muted small" id="backupStatus" hidden></p>
+          <label class="switch-row">
+            <span><b>Sauvegarde automatique</b><small>À la connexion, une fois par mois et par contrôleur.</small></span>
+            <input type="checkbox" class="switch" data-setting="backup.auto">
+          </label>
+        </div>
+        <div class="list" id="backupList"></div>
+        <p class="muted small pad">Par sécurité, une sauvegarde ne se restaure que sur la même version de firmware, véhicule à l'arrêt. Une copie de l'état actuel est faite juste avant.</p>
+      </section>
+
+      <!-- ============================================ BOUTONS PHYSIQUES -->
+      <section class="page" data-page="controls" data-title="Boutons physiques" data-parent="more">
+        <div class="card form">
+          <h3>Boutons physiques</h3>
+          <p class="muted">Changez de mode ou de puissance sans toucher l'écran : touches volume du téléphone, ou petite télécommande Bluetooth au guidon (déclencheur photo, télécommande multimédia).</p>
+          <label class="switch-row">
+            <span><b>Activer les boutons</b><small class="native-only">Pendant ce temps, les touches volume ne changent plus le volume.</small></span>
+            <input type="checkbox" class="switch" data-setting="buttons.enabled">
+          </label>
+          <label class="switch-row">
+            <span><b>Seulement en mode conduite</b><small>Ailleurs, les touches gardent leur rôle normal.</small></span>
+            <input type="checkbox" class="switch" data-setting="buttons.onlyRiding">
+          </label>
+          <div id="buttonSlots"></div>
+          <button class="btn block" id="btnButtonsTest"><svg><use href="#i-remote"/></svg>Essayer les boutons</button>
+          <p class="muted small" id="btnKeyLast">Dernier appui : –</p>
+          <p class="muted small web-only">Dans le navigateur, seules les télécommandes vues comme un clavier (flèches, page suivante) fonctionnent ; les touches volume demandent l'application Android.</p>
         </div>
       </section>
 

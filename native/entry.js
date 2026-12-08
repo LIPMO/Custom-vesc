@@ -88,6 +88,20 @@ window.CustomVescNative = {
       try { await Dashboard.alarmVolume({ on }); } catch { /* non disponible */ }
     },
   },
+  // Boutons physiques : touches volume et télécommandes Bluetooth
+  keys: {
+    async set(on) {
+      try { await Dashboard.setKeys({ on }); } catch { /* non disponible */ }
+    },
+    onKey(handler) { return Dashboard.addListener('key', handler); },
+  },
+  // Capteur de lumière ambiante (lux)
+  light: {
+    async start(on) {
+      try { return await Dashboard.light({ on }); } catch { return { available: false }; }
+    },
+    onLight(handler) { return Dashboard.addListener('light', handler); },
+  },
   speak(text, flush = false) {
     Dashboard.speak({ text, flush }).catch(() => {});
   },

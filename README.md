@@ -25,18 +25,21 @@ Plus de captures dans [`docs/photos`](docs/photos).
   - la puissance max (W),
   - en avancé : rapport cyclique max et limites de courant batterie.
 - **Puissance réglable en roulant**, comme sur les motos électriques tout-terrain : de 10 à 100 % par pas de 10, frein régénératif de 0 à 100 %, et **∞ Illimité** (toutes les limites retirées, après confirmation). Le réglage s'applique par-dessus le mode actif.
-- **Verrouillage** : coupe l'accélération (le frein reste actif), avec **code** facultatif pour déverrouiller.
+- **Verrouillage** : coupe l'accélérateur, avec **code** facultatif pour déverrouiller. La roue reste libre (on peut pousser le véhicule) et le frein moteur n'est pas utilisé. Le verrou dure tant que le contrôleur reste allumé ; il est réappliqué à chaque reconnexion du téléphone.
+- **Boutons physiques** : touches volume du téléphone ou télécommande Bluetooth au guidon (déclencheur photo, télécommande multimédia ou de présentation). Appui court et appui long, une action au choix par touche : puissance ± 10 %, mode suivant / précédent, verrouiller, écran de conduite, annonce vocale de la vitesse, de la batterie et de l'autonomie, bip d'avertissement.
 - **Mode conduite** plein écran, trois écrans au choix :
-  - **Cross** : vitesse géante, barre de puissance à segments, kW, puissance et frein en grand avec boutons − / + / ∞, mode précédent / suivant (ou glisser sur la vitesse), températures, autonomie, horloge ;
+  - **Cross** : vitesse géante, barre de puissance à segments, kW, puissance et frein en grand avec boutons − / + / ∞, mode précédent / suivant (ou glisser sur la vitesse), horloge, et jusqu'à **6 cases au choix** (températures, autonomie, trajet, tension, **inclinaison**, **force G**, courant, conso, moyenne, max, durée, énergie, dénivelé, odomètre, heure) ;
   - **Minimal** : la vitesse seule, lisible de loin ;
   - **Classique** : compteur à aiguille.
 - **Miroir (affichage tête haute)** : image inversée à lire en reflet sur un pare-brise.
-- Batterie en % (Li-ion, LiFePO4, LiPo) avec compensation de la chute de tension, **autonomie estimée** d'après votre consommation réelle.
+- **Inclinaison en virage et force G** : le gyroscope du téléphone et la vitesse du VESC donnent l'angle (sin(angle) = v·ω/g), quelle que soit la façon dont le téléphone est fixé ; accélération et freinage d'après la vitesse du VESC. Records par trajet.
+- **Thème automatique jour / nuit** selon la lumière ambiante (capteur du téléphone dans l'APK) et **mode plein soleil** : fond blanc, chiffres noirs très épais, luminosité au maximum.
+- Batterie en % (Li-ion, LiFePO4, LiPo) avec compensation de la chute de tension, **autonomie** calculée avec la **consommation apprise** sur vos trajets précédents (Wh/km mis à jour à chaque trajet), et **alerte retour** quand la batterie couvre à peine le chemin déjà parcouru.
 - Courants, rapport cyclique, températures contrôleur et moteur (avec seuils colorés).
 
 **Suivi**
 - **Trajets** enregistrés automatiquement : distance, durée, vitesses moyenne et max, énergie consommée et récupérée, Wh/km, températures max, courbes.
-- Trace **GPS** optionnelle, export **CSV** et **GPX**.
+- Tracé **GPS** optionnel (activable sur la page Trajets) : carte colorée selon la vitesse, **dénivelé** positif et négatif, courbe d'altitude, export **GPX** complet (altitude, heure, vitesse) pour Strava ou Komoot, export **CSV**.
 - Odomètre, totaux, record de vitesse.
 - **Graphiques temps réel** : vitesse, puissance, courants, tension, batterie, températures, rapport cyclique, ERPM (fenêtre 30 s / 1 min / 5 min, pause).
 
@@ -59,11 +62,21 @@ Plus de captures dans [`docs/photos`](docs/photos).
 - **Terminal** VESC (`faults`, `hw_status`, `foc_state`…).
 - **Test moteur** roue levée (bouton à maintenir, sens de rotation, courant réglable).
 - **Calibration de la roue au GPS** : compare la vitesse GPS et la vitesse VESC et propose le bon diamètre.
+- **Sauvegarde de la configuration du contrôleur** : copie exacte de la configuration moteur et des applis (accélérateur, UART…), automatique à la connexion une fois par mois, ou à la demande. Restauration en un geste, à l'arrêt, uniquement sur la même version de firmware (signature vérifiée), avec une copie de l'état actuel juste avant. Export et import en fichier.
 
 **Autres**
 - Mode **démo** avec un contrôleur simulé, pour découvrir l'appli sans matériel.
 - km/h ou mph, °C ou °F, thème sombre, clair ou automatique.
 - Sauvegarde et restauration de tout (réglages, modes, trajets) en un fichier JSON.
+
+<p>
+  <img src="docs/photos/16-inclinaison-force-g.png" alt="Écran Cross avec inclinaison et force G" width="49%">
+  <img src="docs/photos/17-plein-soleil.png" alt="Mode plein soleil" width="49%">
+</p>
+<p>
+  <img src="docs/photos/18-sauvegarde-config.png" alt="Sauvegarde de la configuration du contrôleur" width="60%">
+  <img src="docs/photos/19-boutons.png" alt="Boutons physiques" width="25%">
+</p>
 
 ## Utiliser l'application
 
@@ -166,6 +179,7 @@ js/
   battery.js, units.js  état de charge, conversions
   store.js              réglages, modes, stockage (localStorage, IndexedDB)
   gps.js                position (trace, calibration)
+  motion.js             inclinaison (gyroscope + vitesse) et force G
   vesc/
     packet.js           trames VESC, CRC16, décodeur de flux
     buffer.js           lecture / écriture des types du firmware
@@ -176,7 +190,8 @@ js/
                         serial.js (Web Serial), demo.js (simulateur)
   ui/                   un module par écran + compteur, graphiques, recherche Bluetooth ;
                         ride.js (puissance), cross.js (écran Cross), kiosk.js (kiosque),
-                        alarm.js (antivol), perf.js (chrono)
+                        alarm.js (antivol), perf.js (chrono), backup.js (sauvegarde config),
+                        buttons.js (boutons physiques), ambient.js (thème auto, plein soleil)
 native/entry.js         pont vers les modules natifs (Bluetooth, partage, écran allumé…)
 scripts/build-www.mjs   prépare www/ (appli + pont natif) pour l'APK
 scripts/build-systeme.sh  assemble le module Magisk RideDash Système
@@ -205,7 +220,7 @@ L'APK est signé avec la clé du dépôt (`android/app/custom-vesc.keystore`), p
 npm test
 ```
 
-Les tests couvrent les trames et le CRC, l'encodage des valeurs, la commande de configuration temporaire, les conversions, la batterie, la logique des modes et des trajets, un échange complet avec le contrôleur simulé (version, valeurs, mode, terminal, CAN) le transport Bluetooth natif de l'APK (découpage en paquets de 20 octets, reconnexion, appareil non VESC refusé) le réglage de puissance et l'illimité, le chrono (armement, passages interpolés, distances, records), les annonces vocales, et le module RideDash Système (contenu, format de l'animation, installation TWRP et Magisk, scripts de démarrage et de retrait avec de fausses commandes Android).
+Les tests couvrent les trames et le CRC, l'encodage des valeurs, la commande de configuration temporaire, les conversions, la batterie, la logique des modes et des trajets, un échange complet avec le contrôleur simulé (version, valeurs, mode, terminal, CAN) le transport Bluetooth natif de l'APK (découpage en paquets de 20 octets, reconnexion, appareil non VESC refusé) le réglage de puissance et l'illimité, le chrono (armement, passages interpolés, distances, records), les annonces vocales, le tracé GPS (distance, dénivelé, GPX), la consommation apprise, le calcul d'inclinaison et de force G, le thème automatique, la sauvegarde de configuration et les boutons, et le module RideDash Système (contenu, format de l'animation, installation TWRP et Magisk, scripts de démarrage et de retrait avec de fausses commandes Android).
 
 ---
 

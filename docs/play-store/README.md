@@ -84,13 +84,16 @@ COMPTEUR ET MODES DE VITESSE
 • Chaque mode règle la vitesse max, la marche arrière, l'accélération, le freinage régénératif et la puissance max
 • Puissance réglable en roulant de 10 à 100 %, frein régénératif réglable, et mode illimité sur terrain privé
 • Verrouillage : coupe l'accélération quand le véhicule est garé, avec alarme antivol si la roue tourne
-• Mode conduite plein écran : écran Cross (grands chiffres, barre de puissance), Minimal ou compteur classique, miroir pour affichage tête haute
+• Mode conduite plein écran : écran Cross (grands chiffres, barre de puissance, 6 cases au choix), Minimal ou compteur classique, miroir pour affichage tête haute
+• Inclinaison en virage et force G, records par trajet
+• Thème jour / nuit automatique et mode plein soleil
+• Boutons physiques : touches volume ou télécommande Bluetooth au guidon pour changer de mode ou de puissance
 • Chrono de performance : 0-25 / 0-50 km/h, 100 m, records
 
 BATTERIE ET TRAJETS
-• Batterie en % (Li-ion, LiFePO4, LiPo) et autonomie estimée selon votre consommation réelle
+• Batterie en % (Li-ion, LiFePO4, LiPo), autonomie calculée avec votre consommation apprise trajet après trajet, alerte retour
 • Trajets enregistrés automatiquement : distance, durée, vitesses, énergie consommée et récupérée, Wh/km
-• Trace GPS facultative, export CSV et GPX, odomètre et records
+• Tracé GPS facultatif avec dénivelé, export GPX (Strava, Komoot) et CSV, odomètre et records
 
 SÉCURITÉ ET DIAGNOSTIC
 • Alertes son et vibration : défaut contrôleur, surchauffe, batterie faible, vitesse
@@ -98,6 +101,7 @@ SÉCURITÉ ET DIAGNOSTIC
 • Graphiques temps réel : vitesse, puissance, courants, tension, températures
 • Bi-moteur : détection des contrôleurs sur le bus CAN, modes appliqués à tous
 • Terminal VESC, test moteur roue levée, calibration de la roue au GPS
+• Sauvegarde et restauration de la configuration du contrôleur
 • Téléphone dédié : écran d'accueil, connexion automatique, code d'accès, écran allumé au branchement, luminosité, économiseur, annonces vocales
 
 SANS COMPTE, SANS PUBLICITÉ

@@ -1,8 +1,8 @@
 // Boucle d'acquisition : interroge le VESC, calcule les grandeurs dérivées
 // (vitesse, puissance, batterie, autonomie) et alimente le trajet en cours.
 import { speedFromErpm } from './units.js';
-import { packPercent, packWh } from './battery.js';
-import { TripRecorder } from './trip.js';
+import { packPercent, packWh, rangeConsumption, learnConsumption } from './battery.js';
+import { TripRecorder, tripStats as tripStatsOf } from './trip.js';
 import { tripsDb } from './store.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -153,14 +153,9 @@ export class Telemetry extends EventTarget {
     const meters = this.trip.update(s, st.vehicle);
     this._pendingOdo += meters / 1000;
 
-    // Autonomie : mélange conso du trajet et conso par défaut selon la distance parcourue
+    // Autonomie : conso du trajet en cours, mêlée à la conso apprise sur les trajets précédents
     const stats = this.trip.stats;
-    const def = st.battery.defaultConsumption || 18;
-    let cons = def;
-    if (stats.whPerKm != null && stats.whPerKm > 0) {
-      const w = Math.min(1, stats.km / 3);
-      cons = w * stats.whPerKm + (1 - w) * def;
-    }
+    const cons = rangeConsumption(stats, this.store.learned, st.battery.defaultConsumption || 18);
     s.consumption = cons;
     s.whLeft = s.batteryPct == null ? null : (packWh(st.battery) * s.batteryPct) / 100;
     s.rangeKm = s.whLeft == null ? null : s.whLeft / Math.max(cons, 3);
@@ -192,7 +187,11 @@ export class Telemetry extends EventTarget {
     // reset() crée un nouvel objet : l'ancien trajet n'est plus modifié pendant l'enregistrement
     this.trip.reset();
     this.store.saveCurrentTrip(this.trip.data);
-    if (keep) await tripsDb.put(data);
+    if (keep) {
+      await tripsDb.put(data);
+      const st = tripStatsOf(data);
+      this.store.setLearned(learnConsumption(this.store.learned, st.km, st.whNet));
+    }
     const saved = keep ? data : null;
     this._emit('trip', { saved });
     return saved;

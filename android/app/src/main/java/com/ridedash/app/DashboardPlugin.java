@@ -10,12 +10,17 @@ import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.media.AudioManager;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
+import android.view.KeyEvent;
 import android.view.WindowManager;
 
 import androidx.core.content.ContextCompat;
@@ -43,9 +48,17 @@ public class DashboardPlugin extends Plugin {
     private boolean ttsReady = false;
     private String ttsPending;
     private int savedVolume = -1;
+    private volatile boolean keysEnabled = false;
+    private SensorManager sensorManager;
+    private SensorEventListener lightListener;
+    private long lastLightAt = 0;
+
+    /** Instance active, pour que MainActivity lui transmette les touches. */
+    static volatile DashboardPlugin instance;
 
     @Override
     public void load() {
+        instance = this;
         powerReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
@@ -73,6 +86,99 @@ public class DashboardPlugin extends Plugin {
             // déjà retiré
         }
         if (tts != null) tts.shutdown();
+        stopLight();
+        if (instance == this) instance = null;
+    }
+
+    // ------------------------------------------------------------ Boutons physiques
+
+    /** Active l'interception des touches (volume, télécommandes) pour piloter RideDash. */
+    @PluginMethod
+    public void setKeys(PluginCall call) {
+        keysEnabled = Boolean.TRUE.equals(call.getBoolean("on", false));
+        call.resolve();
+    }
+
+    private static String keyName(int code) {
+        switch (code) {
+            case KeyEvent.KEYCODE_VOLUME_UP:
+            case KeyEvent.KEYCODE_PAGE_UP:
+                return "up";
+            case KeyEvent.KEYCODE_VOLUME_DOWN:
+            case KeyEvent.KEYCODE_PAGE_DOWN:
+                return "down";
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+                return "next";
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+                return "prev";
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_HEADSETHOOK:
+                return "play";
+            default:
+                return null;
+        }
+    }
+
+    /** Appelé par MainActivity : true si la touche est utilisée par RideDash (le volume ne bouge pas). */
+    boolean handleKey(KeyEvent event) {
+        if (!keysEnabled) return false;
+        String key = keyName(event.getKeyCode());
+        if (key == null) return false;
+        int action = event.getAction();
+        if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+            JSObject data = new JSObject();
+            data.put("key", key);
+            data.put("action", "down");
+            notifyListeners("key", data);
+        } else if (action == KeyEvent.ACTION_UP) {
+            JSObject data = new JSObject();
+            data.put("key", key);
+            data.put("action", "up");
+            notifyListeners("key", data);
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------ Capteur de lumière
+
+    /** Lumière ambiante (lux), pour le thème automatique et le mode plein soleil. */
+    @PluginMethod
+    public void light(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        if (!on) {
+            stopLight();
+            call.resolve();
+            return;
+        }
+        if (sensorManager == null) sensorManager = (SensorManager) getContext().getSystemService(Context.SENSOR_SERVICE);
+        Sensor sensor = sensorManager == null ? null : sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
+        JSObject ret = new JSObject();
+        ret.put("available", sensor != null);
+        if (sensor != null && lightListener == null) {
+            lightListener = new SensorEventListener() {
+                @Override
+                public void onSensorChanged(SensorEvent e) {
+                    long now = System.currentTimeMillis();
+                    if (now - lastLightAt < 700) return;
+                    lastLightAt = now;
+                    JSObject data = new JSObject();
+                    data.put("lux", e.values[0]);
+                    notifyListeners("light", data);
+                }
+
+                @Override
+                public void onAccuracyChanged(Sensor s, int accuracy) { }
+            };
+            sensorManager.registerListener(lightListener, sensor, SensorManager.SENSOR_DELAY_NORMAL);
+        }
+        call.resolve(ret);
+    }
+
+    private void stopLight() {
+        if (sensorManager != null && lightListener != null) sensorManager.unregisterListener(lightListener);
+        lightListener = null;
     }
 
     private Intent homeIntent() {

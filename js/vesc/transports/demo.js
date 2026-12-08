@@ -257,6 +257,21 @@ export class DemoTransport {
     }, delay);
   }
 
+  /** Configurations simulées : signature fixe puis octets pseudo-aléatoires stables. */
+  _conf(kind) {
+    this.confs ??= {};
+    if (!this.confs[kind]) {
+      const n = kind === 'app' ? 420 : 680;
+      const c = new Uint8Array(n);
+      const sig = kind === 'app' ? [0x7c, 0x1d, 0x52, 0xa4] : [0x3e, 0x91, 0x0b, 0x6f];
+      c.set(sig);
+      let x = kind === 'app' ? 7 : 3;
+      for (let i = 4; i < n; i++) { x = (x * 1103515245 + 12345) & 0x7fffffff; c[i] = x >> 16; }
+      this.confs[kind] = c;
+    }
+    return this.confs[kind];
+  }
+
   _print(text) {
     const bytes = new TextEncoder().encode(text);
     const out = new Uint8Array(bytes.length + 1);
@@ -304,6 +319,28 @@ export class DemoTransport {
       case COMM.PING_CAN:
         this._reply(new Uint8Array([COMM.PING_CAN, 1]), 700);
         break;
+      case COMM.GET_MCCONF:
+      case COMM.GET_APPCONF: {
+        const conf = this._conf(id === COMM.GET_APPCONF ? 'app' : 'mc');
+        const out = new Uint8Array(conf.length + 1);
+        out[0] = id;
+        out.set(conf, 1);
+        this._reply(out, 60);
+        break;
+      }
+      case COMM.SET_MCCONF:
+      case COMM.SET_APPCONF: {
+        const kind = id === COMM.SET_APPCONF ? 'app' : 'mc';
+        const data = r.rest();
+        const cur = this._conf(kind);
+        // Comme le firmware : refus silencieux si la signature ne correspond pas
+        if (data.length >= 4 && data[0] === cur[0] && data[1] === cur[1] && data[2] === cur[2] && data[3] === cur[3]) {
+          this.confs[kind] = new Uint8Array(data);
+          this.confWrites = (this.confWrites || 0) + 1;
+          this._reply(new Uint8Array([id]), 120);
+        }
+        break;
+      }
       case COMM.FORWARD_CAN: {
         const target = r.u8();
         if (target === 1) this._handle(r.rest(), this.can);

@@ -24,6 +24,8 @@ export class Gps extends EventTarget {
           lon: c.longitude,
           accuracy: c.accuracy,
           speedKmh: c.speed != null && c.speed >= 0 ? c.speed * 3.6 : null,
+          alt: Number.isFinite(c.altitude) ? c.altitude : null,
+          altAccuracy: Number.isFinite(c.altitudeAccuracy) ? c.altitudeAccuracy : null,
           t: pos.timestamp,
         };
         this.dispatchEvent(new CustomEvent('position', { detail: this.last }));

@@ -23,6 +23,10 @@ import { initCross } from './ui/cross.js';
 import { initKiosk } from './ui/kiosk.js';
 import { initAlarm } from './ui/alarm.js';
 import { initPerf } from './ui/perf.js';
+import { initBackup } from './ui/backup.js';
+import { initButtons } from './ui/buttons.js';
+import { initAmbient } from './ui/ambient.js';
+import { MotionTracker } from './motion.js';
 import { Voice, setNativeSpeaker } from './voice.js';
 import { speedUnit, distUnit, tempUnit, consumptionUnit, fmt, toDist } from './units.js';
 
@@ -43,9 +47,10 @@ document.body.classList.toggle('native', !!native);
 const client = new VescClient();
 const telemetry = new Telemetry(client, store);
 const gps = new Gps();
+const motion = new MotionTracker();
 
 const app = {
-  store, client, telemetry, gps,
+  store, client, telemetry, gps, motion,
   events: new EventTarget(),
   fw: null,
   connState: 'disconnected',
@@ -91,6 +96,8 @@ function setConnState(state, name = app.transportName) {
   app.emit('connection', { state });
   updateWakeLock();
   updateGps();
+  if (state === 'connected') motion.start();
+  else if (state === 'disconnected') motion.stop();
 }
 
 app.openConnect = () => openConnect();
@@ -197,6 +204,8 @@ async function onConnected(first) {
   } catch (err) {
     toast({ level: 'warn', title: store.locked ? "Le verrou n'a pas pu être appliqué" : "Le mode n'a pas pu être appliqué", message: err.message });
   }
+  // Copie de la configuration du contrôleur (une fois par mois et par contrôleur)
+  if (first) setTimeout(() => app.autoBackup?.().catch(() => {}), 1500);
 }
 
 client.addEventListener('status', (e) => {
@@ -240,6 +249,10 @@ telemetry.addEventListener('sample', (e) => {
   const s = e.detail;
   alerts.check(s);
   voice.battery(s.batteryPct);
+  // Inclinaison et force G : records du trajet en cours
+  motion.invert = store.settings.display.leanInvert;
+  motion.updateSpeed(s.t, s.speed);
+  if (Math.abs(s.speed) > 5) telemetry.trip.addMotion({ lean: motion.hasGyro ? motion.lean : NaN, accelG: motion.accelG });
   const banner = $('#faultBanner');
   if (s.fault) {
     const f = faultInfo(s.fault);
@@ -297,22 +310,36 @@ app.applyMode = async (id, { force = false } = {}) => {
   }
 };
 
-app.toggleLock = async () => {
-  const want = !store.locked;
+/**
+ * Verrouille (true) ou déverrouille (false) le véhicule.
+ * pin : demander le code pour déverrouiller ; reason : message (verrouillage automatique…).
+ */
+app.setLock = async (want, { pin = true, reason = '' } = {}) => {
+  if (want === store.locked) return true;
   if (want && !app.connected) {
     toast({ level: 'warn', title: 'Connectez le contrôleur pour le verrouiller' });
-    return;
+    return false;
   }
-  if (!want && !(await app.requirePin('unlock', 'Déverrouiller le véhicule'))) return;
+  if (!want && pin && !(await app.requirePin('unlock', 'Déverrouiller le véhicule'))) return false;
   try {
     if (app.connected) await sendMode(store.activeMode, want);
     store.setLocked(want);
-    voice.say('mode', want ? 'Véhicule verrouillé' : 'Véhicule déverrouillé');
-    toast({ level: want ? 'warn' : 'ok', title: want ? 'Véhicule verrouillé' : 'Véhicule déverrouillé', message: want ? "L'accélérateur est désactivé." : `Mode ${store.activeMode.name}` });
+    voice.say('mode', want ? 'Véhicule verrouillé' : 'Véhicule déverrouillé', { flush: !!reason });
+    if (reason && navigator.vibrate && store.settings.alerts.vibrate) navigator.vibrate(want ? [80, 60, 80] : 40);
+    toast({
+      level: want ? 'warn' : 'ok',
+      title: want ? 'Véhicule verrouillé' : 'Véhicule déverrouillé',
+      message: reason || (want ? "L'accélérateur est désactivé." : `Mode ${store.activeMode.name}`),
+    });
+    return true;
   } catch (err) {
     toast({ level: 'danger', title: 'Échec', message: err.message });
+    return false;
   }
 };
+app.toggleLock = () => app.setLock(!store.locked);
+/** Renvoie le mode actif (et le verrou) au contrôleur, par exemple après une restauration. */
+app.reapplyMode = () => (app.connected ? sendMode(store.activeMode, store.locked) : Promise.resolve());
 
 let rideTimer = null;
 let rideWhat = 'power';
@@ -382,11 +409,31 @@ app.newTrip = async () => {
 
 // ------------------------------------------------------------ GPS
 
-function onGpsPosition(e) { telemetry.addGps(e.detail); }
+function onGpsPosition(e) {
+  telemetry.addGps(e.detail);
+  gpsState(`GPS actif · précision ${Math.round(e.detail.accuracy ?? 0)} m`);
+}
 gps.addEventListener('position', onGpsPosition);
+gps.addEventListener('error', (e) => {
+  if (store.settings.gps.record) gpsState(e.detail?.code === 1 ? 'GPS refusé : autorisez la position pour RideDash dans les réglages du téléphone.' : 'Recherche du signal GPS…');
+});
+function gpsState(text) {
+  const el = $('#gpsState');
+  el.hidden = !text;
+  el.textContent = text;
+}
 function updateGps() {
-  if (store.settings.gps.record && app.connected) gps.acquire('trip');
-  else gps.release('trip');
+  if (!Gps.isSupported()) {
+    if (store.settings.gps.record) gpsState('GPS non disponible sur cet appareil.');
+    return;
+  }
+  if (store.settings.gps.record && app.connected) {
+    if (!gps.users.has('trip')) gpsState('Recherche du signal GPS…');
+    gps.acquire('trip');
+  } else {
+    gps.release('trip');
+    gpsState(store.settings.gps.record ? 'Le tracé démarre à la connexion du contrôleur.' : '');
+  }
 }
 
 // ------------------------------------------------------------ Écran : veille, mode conduite, thème
@@ -428,6 +475,7 @@ window.addEventListener('pagehide', () => telemetry.persist());
 
 app.setRiding = async (on) => {
   document.body.classList.toggle('riding', on);
+  app.emit('riding', on);
   if (native) {
     // La WebView ne gère pas le plein écran web : on masque les barres système
     if (on && app.page !== 'dashboard') location.hash = '#/dashboard';
@@ -449,18 +497,23 @@ app.updateBars = () => {
 };
 
 document.addEventListener('fullscreenchange', () => {
-  if (!document.fullscreenElement) document.body.classList.remove('riding');
+  if (!document.fullscreenElement && document.body.classList.contains('riding')) {
+    document.body.classList.remove('riding');
+    app.emit('riding', false);
+  }
 });
 
 const darkQuery = window.matchMedia('(prefers-color-scheme: light)');
 function applyTheme() {
   const t = store.settings.display.theme;
-  const theme = t === 'auto' ? (darkQuery.matches ? 'light' : 'dark') : t;
+  // Plein soleil : thème clair très contrasté ; auto : capteur de lumière, sinon réglage du téléphone
+  const theme = app.sunlight ? 'light' : t === 'auto' ? (app.ambientTheme || (darkQuery.matches ? 'light' : 'dark')) : t;
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f2f4f9' : '#0a0e17';
   native?.barsStyle(theme);
 }
 darkQuery.addEventListener?.('change', applyTheme);
+app.applyTheme = applyTheme;
 
 function applyUnits() {
   const u = store.settings.units;
@@ -673,6 +726,9 @@ initCross(app);
 initKiosk(app, native);
 initAlarm(app, native);
 initPerf(app);
+initBackup(app);
+initButtons(app, native);
+initAmbient(app, native);
 route();
 // Le premier toucher autorise le son (sirène, bips) dans la WebView
 document.addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });

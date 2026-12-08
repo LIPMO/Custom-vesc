@@ -79,3 +79,27 @@ export function packVoltageRange(battery) {
   const c = curveOf(battery.chemistry);
   return { empty: c[0][0] * battery.cells, full: c[c.length - 1][0] * battery.cells };
 }
+
+/**
+ * Consommation apprise au fil des trajets (Wh/km) : moyenne pondérée par la distance,
+ * avec une mémoire d'environ 60 km pour suivre les changements (saison, pneus, conduite).
+ */
+export function learnConsumption(prev, km, whNet) {
+  const p = prev && Number.isFinite(prev.whPerKm) ? prev : { whPerKm: null, km: 0 };
+  if (!(km >= 1) || !Number.isFinite(whNet)) return p;
+  const cons = whNet / km;
+  if (cons < 3 || cons > 150) return p; // mesure incohérente (batterie mal réglée…)
+  if (p.whPerKm == null) return { whPerKm: cons, km };
+  const w = Math.min(p.km, 60);
+  return { whPerKm: (p.whPerKm * w + whNet) / (w + km), km: p.km + km };
+}
+
+/** Consommation de référence pour l'autonomie : apprise si possible, sinon celle des réglages. */
+export function rangeConsumption(tripStatsNow, learned, fallback = 18) {
+  const base = learned?.whPerKm > 0 ? learned.whPerKm : fallback;
+  if (tripStatsNow?.whPerKm > 0) {
+    const w = Math.min(1, tripStatsNow.km / 3);
+    return w * tripStatsNow.whPerKm + (1 - w) * base;
+  }
+  return base;
+}

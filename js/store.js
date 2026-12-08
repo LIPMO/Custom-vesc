@@ -7,11 +7,16 @@ export const DEFAULT_SETTINGS = {
   battery: { cells: 13, chemistry: 'liion', capacityAh: 15, resistanceMohm: 80, defaultConsumption: 18 },
   units: { speed: 'kmh', temp: 'c' },
   // style : écran du mode conduite (classic = compteur, cross = moto électrique, minimal = vitesse seule)
-  display: { theme: 'dark', gaugeMax: 0, keepAwake: true, style: 'cross', mirror: false },
+  display: {
+    theme: 'dark', gaugeMax: 0, keepAwake: true, style: 'cross', mirror: false,
+    // sun : mode plein soleil (off / auto = capteur de lumière / on = toujours)
+    sun: 'auto', leanInvert: false,
+    tiles: ['tempFet', 'tempMotor', 'range', 'trip', 'lean', 'gforce'],
+  },
   // Réglage rapide, appliqué par-dessus le mode actif : puissance 10–100 %, frein régénératif, illimité
   ride: { power: 100, regen: 100, unlimited: false },
   telemetry: { rateHz: 10, canPoll: false, canSum: true, canIds: [] },
-  alerts: { fetTemp: 80, motorTemp: 100, lowBattery: 15, speedWarn: 0, sound: true, vibrate: true },
+  alerts: { fetTemp: 80, motorTemp: 100, lowBattery: 15, speedWarn: 0, sound: true, vibrate: true, returnWarn: true },
   connection: { acceptAllBle: false, autoReconnect: true, reapplyMode: true, autoScanCan: false },
   modeOptions: { store: false, forwardCan: true, method: 'erpm' },
   gps: { record: false },
@@ -25,6 +30,13 @@ export const DEFAULT_SETTINGS = {
   // Écran : luminosité (-1 = celle d'Android), atténuation à l'arrêt, économiseur
   screen: { brightness: -1, dimParked: false, dimLevel: 15, dimAfter: 30, saver: false, saverAfter: 5 },
   alarm: { enabled: true, motion: false, maxVolume: true },
+  // Boutons physiques (touches volume, télécommande Bluetooth) : action par touche
+  buttons: {
+    enabled: false, onlyRiding: true,
+    up: 'powerUp', down: 'powerDown', upLong: 'modeNext', downLong: 'modePrev',
+    next: 'modeNext', prev: 'modePrev', play: 'status',
+  },
+  backup: { auto: true },
   voice: { enabled: false, mode: true, battery: true, alerts: true, connection: true, perf: true },
 };
 
@@ -105,6 +117,28 @@ class Store extends EventTarget {
     this.locked = read('locked', false);
     this.odometerKm = read('odometer', 0);
     this.faultLog = read('faultLog', []);
+    this.learned = read('learned', { whPerKm: null, km: 0 });
+    this.mcBackups = read('mcBackups', []);
+  }
+
+  setLearned(v) {
+    this.learned = v;
+    write('learned', v);
+    this._emit('learned');
+  }
+
+  /** Sauvegardes de la configuration moteur (octets bruts du firmware, en base64). */
+  addMcBackup(b) {
+    this.mcBackups.unshift(b);
+    this.mcBackups = this.mcBackups.slice(0, 12);
+    write('mcBackups', this.mcBackups);
+    this._emit('mcBackups');
+  }
+
+  deleteMcBackup(id) {
+    this.mcBackups = this.mcBackups.filter((b) => b.id !== id);
+    write('mcBackups', this.mcBackups);
+    this._emit('mcBackups');
   }
 
   _emit(what) {
@@ -190,7 +224,7 @@ class Store extends EventTarget {
     return {
       app: 'custom-vesc', version: 1, exportedAt: new Date().toISOString(),
       settings: this.settings, modes: this.modes, activeModeId: this.activeModeId,
-      odometerKm: this.odometerKm, faultLog: this.faultLog, trips,
+      odometerKm: this.odometerKm, faultLog: this.faultLog, learned: this.learned, mcBackups: this.mcBackups, trips,
     };
   }
 
@@ -201,6 +235,8 @@ class Store extends EventTarget {
     if (data.activeModeId) this.setActiveMode(data.activeModeId);
     if (Number.isFinite(data.odometerKm)) { this.odometerKm = data.odometerKm; write('odometer', this.odometerKm); }
     if (Array.isArray(data.faultLog)) { this.faultLog = data.faultLog; write('faultLog', this.faultLog); }
+    if (data.learned && typeof data.learned === 'object') { this.learned = data.learned; write('learned', this.learned); }
+    if (Array.isArray(data.mcBackups)) { this.mcBackups = data.mcBackups.slice(0, 12); write('mcBackups', this.mcBackups); }
     this._emit('all');
   }
 

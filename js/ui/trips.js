@@ -2,7 +2,7 @@
 import { $, esc, icon, confirmDialog, download, readJsonFile, stamp, toast } from './dom.js';
 import { LineChart } from './chart.js';
 import { tripsDb } from '../store.js';
-import { tripStats, SAMPLE_FIELDS } from '../trip.js';
+import { tripStats, tripGpx, SAMPLE_FIELDS } from '../trip.js';
 import {
   fmt, fmtDuration, fmtDate, toSpeed, toDist, toTemp, toConsumption,
   speedUnit, distUnit, tempUnit, consumptionUnit,
@@ -21,6 +21,9 @@ function statsHtml(st, d, u, { full = false } = {}) {
     + statHtml('Énergie nette', fmt(st.whNet, 1), 'Wh')
     + statHtml('Consommation', st.whPerKm == null ? '–' : fmt(toConsumption(st.whPerKm, u), 1), consumptionUnit(u))
     + statHtml('Récupérée', fmt(st.whRegen, 1), st.regenPct == null ? 'Wh' : `Wh (${fmt(st.regenPct, 0)} %)`);
+  if (st.climbM > 0 || st.descentM > 0) html += statHtml('Dénivelé', `+${fmt(st.climbM, 0)} / −${fmt(st.descentM, 0)}`, 'm');
+  if (d.maxLeanL || d.maxLeanR) html += statHtml('Inclinaison max', `◀ ${fmt(d.maxLeanL || 0, 0)}° · ${fmt(d.maxLeanR || 0, 0)}° ▶`);
+  if (d.maxAccelG || d.maxBrakeG) html += statHtml('Force G max', `+${fmt(d.maxAccelG || 0, 2)} / −${fmt(d.maxBrakeG || 0, 2)}`, 'g');
   if (full) {
     html += statHtml('Puissance max', fmt(d.maxPower, 0), 'W')
       + statHtml('Courant max', fmt(d.maxCurrent, 1), 'A')
@@ -57,7 +60,8 @@ export function initTrips(app) {
       + statHtml('Distance enreg.', fmt(toDist(totalKm, u), 1), distUnit(u))
       + statHtml('Énergie totale', fmt(totalWh / 1000, 2), 'kWh')
       + statHtml('Conso. moyenne', totalKm > 1 ? fmt(toConsumption(totalWh / totalKm, u), 1) : '–', consumptionUnit(u))
-      + statHtml('Record vitesse', fmt(toSpeed(best, u), 1), speedUnit(u));
+      + statHtml('Record vitesse', fmt(toSpeed(best, u), 1), speedUnit(u))
+      + statHtml('Conso. apprise', store.learned?.whPerKm ? fmt(toConsumption(store.learned.whPerKm, u), 1) : '–', consumptionUnit(u));
   }
 
   function renderList() {
@@ -132,6 +136,22 @@ export function initTrips(app) {
       }
     }
 
+    const alts = (t.gps || []).filter((p) => p[5] != null);
+    if (alts.length > 5) {
+      const card = document.createElement('div');
+      card.className = 'chart-card';
+      card.style.setProperty('--c', '#a78bfa');
+      card.innerHTML = '<div class="chart-head"><span>Altitude</span><b></b></div><canvas></canvas><div class="chart-foot"><span></span><span></span></div>';
+      box.appendChild(card);
+      const at = Float64Array.from(alts, (p) => (p[3] - t.start) / 1000);
+      const av = Float64Array.from(alts, (p) => p[5]);
+      const r = new LineChart(card.querySelector('canvas'), { color: '#a78bfa', minSpan: 20 }).draw(at, av, alts.length, at[0], at[alts.length - 1]);
+      if (r) {
+        card.querySelector('.chart-foot span:first-child').textContent = `min ${fmt(r.min, 0)} m`;
+        card.querySelector('.chart-foot span:last-child').textContent = `max ${fmt(r.max, 0)} m`;
+      }
+    }
+
     const hasGps = t.gps?.length > 1;
     $('#tripMapWrap').hidden = !hasGps;
     $('#tripGpx').hidden = !hasGps;
@@ -201,14 +221,7 @@ export function initTrips(app) {
 
   $('#tripGpx').addEventListener('click', () => {
     if (!current?.gps?.length) return;
-    const pts = current.gps.map(([lat, lon, , t]) => `      <trkpt lat="${lat}" lon="${lon}"><time>${new Date(t).toISOString()}</time></trkpt>`).join('\n');
-    const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="RideDash" xmlns="http://www.topografix.com/GPX/1/1">
-  <trk><name>Trajet ${esc(fmtDate(current.start))}</name><trkseg>
-${pts}
-  </trkseg></trk>
-</gpx>`;
-    download(`trajet-${stamp(current.start)}.gpx`, gpx, 'application/gpx+xml');
+    download(`trajet-${stamp(current.start)}.gpx`, tripGpx(current, `Trajet ${fmtDate(current.start)}`), 'application/gpx+xml');
   });
 
   // ------------------------------------------------------------ Actions

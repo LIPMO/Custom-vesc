@@ -44,6 +44,8 @@ export function toConsumption(whPerKm, units) { return units.speed === 'mph' ? w
 
 export function fmt(v, digits = 0) {
   if (v == null || !Number.isFinite(v)) return '–';
+  // Pas de « -0,0 » pour une valeur qui s'arrondit à zéro
+  if (Math.abs(v) < 0.5 * 10 ** -digits) v = 0;
   return v.toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 

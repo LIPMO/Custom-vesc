@@ -65,6 +65,7 @@ export class Alerts {
     this.lastFault = new Map();
     this.cooldown = {};
     this.batteryWarned = false;
+    this.returnWarned = false;
   }
 
   _ready(key, seconds) {
@@ -125,6 +126,16 @@ export class Alerts {
         this._signal('warn', [300]);
       } else if (s.batteryPct > a.lowBattery + 5) {
         this.batteryWarned = false;
+      }
+    }
+
+    // Retour : l'autonomie restante ne couvre plus le chemin déjà parcouru (aller = retour)
+    if (s.trip && s.rangeKm != null) {
+      if (s.trip.km < 0.5) this.returnWarned = false;
+      else if (a.returnWarn && !this.returnWarned && s.trip.km >= 2 && s.rangeKm < s.trip.km + 1) {
+        this.returnWarned = true;
+        this.notify({ level: 'warn', title: 'Autonomie juste pour rentrer', message: 'La batterie restante couvre à peine le chemin déjà parcouru. Pensez au retour.' });
+        this._signal('warn', [300, 120, 300]);
       }
     }
 

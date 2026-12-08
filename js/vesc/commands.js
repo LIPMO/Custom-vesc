@@ -10,6 +10,10 @@ export const COMM = Object.freeze({
   SET_RPM: 8,
   TERMINAL_CMD: 20,
   PRINT: 21,
+  SET_MCCONF: 13,
+  GET_MCCONF: 14,
+  SET_APPCONF: 16,
+  GET_APPCONF: 17,
   REBOOT: 29,
   ALIVE: 30,
   FORWARD_CAN: 34,
@@ -40,6 +44,14 @@ export const encode = {
   alive: () => one(COMM.ALIVE),
   reboot: () => one(COMM.REBOOT),
   pingCan: () => one(COMM.PING_CAN),
+  getConf: (kind) => one(kind === 'app' ? COMM.GET_APPCONF : COMM.GET_MCCONF),
+  /** Réécrit une configuration complète, octets bruts tels que lus (signature comprise). */
+  setConf: (kind, bytes) => {
+    const out = new Uint8Array(bytes.length + 1);
+    out[0] = kind === 'app' ? COMM.SET_APPCONF : COMM.SET_MCCONF;
+    out.set(bytes, 1);
+    return out;
+  },
 
   // Courant moteur en A (le firmware attend des mA)
   setCurrent: (amps) => new BufferWriter(5).u8(COMM.SET_CURRENT).f32(amps, 1e3).toUint8Array(),
@@ -188,4 +200,10 @@ export function encodeFwVersion(fw) {
 
 export function decodePingCan(payload) {
   return Array.from(payload);
+}
+
+/** Signature d'une configuration sérialisée (4 premiers octets) : propre à la version du firmware. */
+export function confSignature(bytes) {
+  if (!bytes || bytes.length < 4) return null;
+  return ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0;
 }

@@ -178,6 +178,20 @@ export class VescClient extends EventTarget {
     return true;
   }
 
+  /** Configuration complète du contrôleur ('mc' moteur ou 'app' applis) en octets bruts. */
+  async getConfRaw(kind = 'mc') {
+    const id = kind === 'app' ? COMM.GET_APPCONF : COMM.GET_MCCONF;
+    const body = await this.request(encode.getConf(kind), id, { timeout: 5000, what: 'lecture de la configuration' });
+    return new Uint8Array(body);
+  }
+
+  /** Réécrit une configuration complète (enregistrée dans la mémoire du contrôleur). */
+  async setConfRaw(kind, bytes) {
+    const id = kind === 'app' ? COMM.SET_APPCONF : COMM.SET_MCCONF;
+    await this.request(encode.setConf(kind, bytes), id, { timeout: 8000, what: 'écriture de la configuration' });
+    return true;
+  }
+
   async pingCan() {
     const body = await this.request(encode.pingCan(), COMM.PING_CAN, { timeout: 8000, what: 'scan CAN' });
     return decodePingCan(body);

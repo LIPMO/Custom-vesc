@@ -36,6 +36,13 @@ export class TripRecorder {
       minVoltage: null,
       samples: [],
       gps: [],
+      gpsDistM: 0,
+      climbM: 0,
+      descentM: 0,
+      maxLeanL: 0,
+      maxLeanR: 0,
+      maxAccelG: 0,
+      maxBrakeG: 0,
     };
     this._clearBaselines();
   }
@@ -48,6 +55,8 @@ export class TripRecorder {
     this.lastAhCh = null;
     this.lastT = null;
     this.lastSampleT = 0;
+    this.altRef = null;
+    this.altSmooth = null;
   }
 
   /** Appelé quand la connexion est (re)établie : les compteurs du VESC peuvent avoir changé. */
@@ -108,18 +117,55 @@ export class TripRecorder {
     return meters;
   }
 
+  /** Point GPS : [lat, lon, vitesse km/h, heure, précision m, altitude m]. */
   addGps(pos) {
-    const g = this.data.gps;
+    const d = this.data;
+    const g = d.gps;
     const last = g[g.length - 1];
     if (last && pos.t - last[3] < 2000) return;
-    g.push([round6(pos.lat), round6(pos.lon), round1(pos.speedKmh ?? 0), pos.t, Math.round(pos.accuracy ?? 0)]);
+    if (pos.accuracy != null && pos.accuracy > 60) return; // position trop imprécise (intérieur, démarrage)
+    if (last) {
+      const m = haversine(last[0], last[1], pos.lat, pos.lon);
+      const dt = (pos.t - last[3]) / 1000;
+      if (m / Math.max(dt, 1) > 70) return; // saut aberrant (> 250 km/h)
+      d.gpsDistM = (d.gpsDistM || 0) + m;
+    }
+    const alt = pos.alt == null || (pos.altAccuracy != null && pos.altAccuracy > 30) ? null : pos.alt;
+    if (alt != null) this._climb(alt);
+    g.push([round6(pos.lat), round6(pos.lon), round1(pos.speedKmh ?? 0), pos.t, Math.round(pos.accuracy ?? 0), alt == null ? null : round1(alt)]);
+  }
+
+  /** Dénivelé : altitude lissée et seuil de 3 m pour ignorer le bruit du GPS. */
+  _climb(alt) {
+    const d = this.data;
+    this.altSmooth = this.altSmooth == null ? alt : this.altSmooth + 0.3 * (alt - this.altSmooth);
+    if (this.altRef == null) { this.altRef = this.altSmooth; return; }
+    const diff = this.altSmooth - this.altRef;
+    if (Math.abs(diff) < 3) return;
+    if (diff > 0) d.climbM = (d.climbM || 0) + diff;
+    else d.descentM = (d.descentM || 0) - diff;
+    this.altRef = this.altSmooth;
+  }
+
+  /** Inclinaison (°, négatif = gauche) et accélération longitudinale (g) : records du trajet. */
+  addMotion({ lean, accelG }) {
+    const d = this.data;
+    if (Number.isFinite(lean)) {
+      if (lean < 0) d.maxLeanL = Math.max(d.maxLeanL || 0, -lean);
+      else d.maxLeanR = Math.max(d.maxLeanR || 0, lean);
+    }
+    if (Number.isFinite(accelG)) {
+      if (accelG > 0) d.maxAccelG = Math.max(d.maxAccelG || 0, accelG);
+      else d.maxBrakeG = Math.max(d.maxBrakeG || 0, -accelG);
+    }
   }
 
   get stats() { return tripStats(this.data); }
 }
 
 export function tripStats(d) {
-  const km = d.distanceM / 1000;
+  // Sans tachymètre exploitable (pas de VESC), la distance GPS prend le relais
+  const km = (d.distanceM > 0 ? d.distanceM : d.gpsDistM || 0) / 1000;
   const whNet = d.whUsed - d.whRegen;
   return {
     km,
@@ -132,10 +178,40 @@ export function tripStats(d) {
     whNet,
     whPerKm: km > 0.3 ? whNet / km : null,
     regenPct: d.whUsed > 1 ? (d.whRegen / d.whUsed) * 100 : null,
+    climbM: d.climbM || 0,
+    descentM: d.descentM || 0,
   };
 }
 
 export const SAMPLE_FIELDS = ['t', 'speed', 'power', 'voltage', 'current', 'tempFet', 'tempMotor', 'battery'];
+
+/** Distance en mètres entre deux points GPS. */
+export function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad;
+  const dLon = (lon2 - lon1) * rad;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+/** Fichier GPX (Strava, Komoot…) : altitude, heure et vitesse de chaque point. */
+export function tripGpx(d, name = 'Trajet RideDash') {
+  const xml = (t) => String(t).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const pts = (d.gps || []).map(([lat, lon, speed, t, , alt]) => {
+    const ele = alt == null ? '' : `<ele>${alt}</ele>`;
+    const spd = Number.isFinite(speed) ? `<extensions><speed>${Math.round((speed / 3.6) * 100) / 100}</speed></extensions>` : '';
+    return `      <trkpt lat="${lat}" lon="${lon}">${ele}<time>${new Date(t).toISOString()}</time>${spd}</trkpt>`;
+  }).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="RideDash" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><name>${xml(name)}</name><time>${new Date(d.start).toISOString()}</time></metadata>
+  <trk><name>${xml(name)}</name><type>e_bike_ride</type><trkseg>
+${pts}
+  </trkseg></trk>
+</gpx>
+`;
+}
 
 const round1 = (v) => Math.round((v ?? 0) * 10) / 10;
 const round6 = (v) => Math.round(v * 1e6) / 1e6;

@@ -3,7 +3,7 @@ import { $, $$, setText, confirmDialog, toast } from './dom.js';
 import { CHEMISTRIES, packWh } from '../battery.js';
 import { tripsDb } from '../store.js';
 import { Gps } from '../gps.js';
-import { fmt, toSpeed, fromSpeed, toTemp, fromTemp } from '../units.js';
+import { fmt, toSpeed, fromSpeed, toTemp, fromTemp, toConsumption, consumptionUnit } from '../units.js';
 
 export function initSettings(app) {
   const { store } = app;
@@ -69,8 +69,29 @@ export function initSettings(app) {
     setText($('#battNominal'), `${fmt(chem.nominal * b.cells, 1)} V nominal · ${fmt(full, 1)} V chargée · ${fmt(packWh(b), 0)} Wh`);
   }
 
+  function renderLearned() {
+    const l = store.learned;
+    const u = store.settings.units;
+    setText($('#learnedInfo'), l?.whPerKm
+      ? `Consommation apprise : ${fmt(toConsumption(l.whPerKm, u), 1)} ${consumptionUnit(u)} (sur ${fmt(l.km, 0)} km). C'est elle qui sert à l'autonomie.`
+      : 'Consommation apprise : pas encore de trajet de plus de 1 km.');
+    $('#btnLearnedReset').hidden = !l?.whPerKm;
+  }
+  $('#btnLearnedReset').addEventListener('click', () => store.setLearned({ whPerKm: null, km: 0 }));
+
   store.addEventListener('change', (e) => {
     const w = e.detail.what;
+    if (w === 'learned' || w === 'all' || w.startsWith('settings.units')) renderLearned();
+    // Un même réglage peut apparaître sur plusieurs pages : on garde les copies synchronisées
+    if (w.startsWith('settings.')) {
+      const path = w.slice('settings.'.length);
+      for (const input of inputs) {
+        if (input.dataset.setting !== path || input === document.activeElement) continue;
+        const v = store.get(path);
+        if (input.type === 'checkbox') input.checked = !!v;
+        else input.value = toDisplay(input, v);
+      }
+    }
     if (w === 'all' || w === 'settings.units.speed' || w === 'settings.units.temp') load();
     if (w.startsWith('settings.battery')) renderBattery();
     if (w === 'settings.vehicle.wheelDiameterMm') syncWheelPreset();
@@ -92,6 +113,7 @@ export function initSettings(app) {
 
   initCalibration(app);
   load();
+  renderLearned();
 }
 
 // ------------------------------------------------------------ Calibration GPS de la roue

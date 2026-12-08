@@ -244,7 +244,8 @@ export function initKiosk(app, native) {
       app.emit('screen', state);
     }
     if (state === 'saver') renderSaverClock();
-    setBrightness(state === 'saver' ? 1 : state === 'dim' ? s.dimLevel : s.brightness);
+    // Plein soleil : luminosité maximale tant que l'écran est actif
+    setBrightness(state === 'saver' ? 1 : state === 'dim' ? s.dimLevel : app.sunlight ? 100 : s.brightness);
   }
 
   // Le toucher qui réveille l'écran n'actionne rien d'autre (calques au-dessus de l'appli)
@@ -258,6 +259,7 @@ export function initKiosk(app, native) {
       if (state === 'dim') tick();
     }
   });
+  app.events.addEventListener('sunlight', () => tick());
   app.events.addEventListener('connection', (e) => {
     if (e.detail.state === 'connected') { lastMove = Date.now(); activity(); }
   });
