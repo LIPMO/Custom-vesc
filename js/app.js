@@ -18,6 +18,12 @@ import { initTrips } from './ui/trips.js';
 import { initTools } from './ui/tools.js';
 import { initSettings } from './ui/settings.js';
 import { pickBleDevice } from './ui/blescan.js';
+import { initRide, rideMessage } from './ui/ride.js';
+import { initCross } from './ui/cross.js';
+import { initKiosk } from './ui/kiosk.js';
+import { initAlarm } from './ui/alarm.js';
+import { initPerf } from './ui/perf.js';
+import { Voice, setNativeSpeaker } from './voice.js';
 import { speedUnit, distUnit, tempUnit, consumptionUnit, fmt, toDist } from './units.js';
 
 export const APP_VERSION = '1.0.0';
@@ -51,13 +57,24 @@ const app = {
   emit(type, detail) { this.events.dispatchEvent(new CustomEvent(type, { detail })); },
 };
 
-const alerts = new Alerts(store, (n) => toast(n));
+const voice = new Voice(store);
+app.voice = voice;
+if (native?.speak) setNativeSpeaker(native.speak);
+
+// Alertes : notification à l'écran, et à voix haute pour les plus importantes
+const alerts = new Alerts(store, (n) => {
+  toast(n);
+  if (n.level === 'warn' || n.level === 'danger') voice.say('alerts', n.title, { flush: n.level === 'danger' });
+});
 app.alerts = alerts;
 
 // ------------------------------------------------------------ Connexion
 
 function setConnState(state, name = app.transportName) {
+  const before = app.connState;
   app.connState = state;
+  if (state === 'connected' && before !== 'connected') voice.say('connection', 'Contrôleur connecté');
+  if (state === 'disconnected' && (before === 'connected' || before === 'reconnecting')) voice.say('connection', 'Contrôleur déconnecté');
   app.transportName = name;
   const pill = $('#connPill');
   pill.dataset.state = state;
@@ -76,6 +93,7 @@ function setConnState(state, name = app.transportName) {
   updateGps();
 }
 
+app.openConnect = () => openConnect();
 function openConnect() {
   unlockAudio();
   const notes = [];
@@ -221,6 +239,7 @@ telemetry.addEventListener('stale', (e) => { $('#staleBanner').hidden = !e.detai
 telemetry.addEventListener('sample', (e) => {
   const s = e.detail;
   alerts.check(s);
+  voice.battery(s.batteryPct);
   const banner = $('#faultBanner');
   if (s.fault) {
     const f = faultInfo(s.fault);
@@ -262,6 +281,7 @@ app.applyMode = async (id, { force = false } = {}) => {
   try {
     await sendMode(mode, false);
     store.setActiveMode(id);
+    voice.say('mode', `Mode ${mode.name}`);
     if (navigator.vibrate && store.settings.alerts.vibrate) navigator.vibrate(30);
     toast({ level: 'ok', title: `Mode ${mode.name} activé`, timeout: 1800 });
     return true;
@@ -283,14 +303,35 @@ app.toggleLock = async () => {
     toast({ level: 'warn', title: 'Connectez le contrôleur pour le verrouiller' });
     return;
   }
+  if (!want && !(await app.requirePin('unlock', 'Déverrouiller le véhicule'))) return;
   try {
     if (app.connected) await sendMode(store.activeMode, want);
     store.setLocked(want);
+    voice.say('mode', want ? 'Véhicule verrouillé' : 'Véhicule déverrouillé');
     toast({ level: want ? 'warn' : 'ok', title: want ? 'Véhicule verrouillé' : 'Véhicule déverrouillé', message: want ? "L'accélérateur est désactivé." : `Mode ${store.activeMode.name}` });
   } catch (err) {
     toast({ level: 'danger', title: 'Échec', message: err.message });
   }
 };
+
+let rideTimer = null;
+let rideWhat = 'power';
+/** Puissance / frein / illimité modifiés : on renvoie le mode actif (regroupé si on enchaîne les appuis). */
+function scheduleRideApply(what) {
+  rideWhat = what;
+  clearTimeout(rideTimer);
+  rideTimer = setTimeout(async () => {
+    const msg = rideMessage(store.settings.ride, rideWhat);
+    voice.say('mode', msg.replace(/ %/g, ' pour cent').replace('∞', ''));
+    if (!app.connected || store.locked) return;
+    try {
+      await sendMode(store.activeMode, false);
+      toast({ level: store.settings.ride.unlimited ? 'warn' : 'ok', title: msg, timeout: 1600 });
+    } catch (err) {
+      toast({ level: 'danger', title: 'Réglage non appliqué', message: err instanceof TimeoutError ? "Le contrôleur n'a pas confirmé." : err.message });
+    }
+  }, 350);
+}
 
 function renderLock() {
   const locked = store.locked;
@@ -354,7 +395,10 @@ let wakeLock = null;
 let nativeAwake = false;
 async function updateWakeLock() {
   const want = document.visibilityState === 'visible'
-    && ((app.connState !== 'disconnected' && store.settings.display.keepAwake) || (!!native && store.settings.dashboard.alwaysOn));
+    && ((app.connState !== 'disconnected' && store.settings.display.keepAwake)
+      || (!!native && store.settings.dashboard.alwaysOn)
+      || (store.settings.kiosk.awakeCharging && !!app.plugged)
+      || !!app.alarmActive?.());
   if (native) {
     if (want !== nativeAwake) {
       nativeAwake = want;
@@ -372,6 +416,9 @@ async function updateWakeLock() {
     wakeLock = null;
   }
 }
+app.updateWakeLock = updateWakeLock;
+app.events.addEventListener('power', updateWakeLock);
+app.events.addEventListener('alarm', updateWakeLock);
 document.addEventListener('visibilitychange', () => {
   updateWakeLock();
   if (document.visibilityState === 'hidden') telemetry.persist();
@@ -385,7 +432,7 @@ app.setRiding = async (on) => {
     // La WebView ne gère pas le plein écran web : on masque les barres système
     if (on && app.page !== 'dashboard') location.hash = '#/dashboard';
     if (on) window.scrollTo(0, 0);
-    native.fullscreen(on);
+    app.updateBars();
     return;
   }
   if (on) {
@@ -396,6 +443,11 @@ app.setRiding = async (on) => {
     document.exitFullscreen().catch(() => {});
   }
 };
+/** Barres système d'Android masquées en mode conduite, ou partout en kiosque plein écran. */
+app.updateBars = () => {
+  if (native) native.fullscreen(document.body.classList.contains('riding') || store.settings.kiosk.immersive);
+};
+
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement) document.body.classList.remove('riding');
 });
@@ -424,6 +476,7 @@ store.addEventListener('change', (e) => {
   if (w.startsWith('settings.display') || w === 'all') { applyTheme(); updateWakeLock(); }
   if (w.startsWith('settings.units') || w === 'all') applyUnits();
   if (w.startsWith('settings.gps')) updateGps();
+  if (w.startsWith('settings.ride.')) scheduleRideApply(w.slice('settings.ride.'.length));
   if (w.startsWith('settings.dashboard') || w === 'all') { applyDashboard(); scheduleAutoConnect(800); }
   if (w === 'settings.vehicle.motorPoles' || w === 'settings.vehicle.gearRatio' || w === 'settings.vehicle.wheelDiameterMm' || w === 'settings.modeOptions.method') {
     // les limites ERPM dépendent du véhicule : on réapplique le mode actif
@@ -438,6 +491,12 @@ const TABS = new Set(['dashboard', 'modes', 'live', 'trips', 'more']);
 function route() {
   const name = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('?')[0];
   const page = $(`.page[data-page="${CSS.escape(name)}"]`) ? name : 'dashboard';
+  if (app.pageNeedsPin?.(page)) {
+    // On reste sur la page actuelle tant que le code n'est pas donné
+    history.replaceState(null, '', `#/${app.page}`);
+    app.requirePin('settings').then((ok) => { if (ok) location.hash = `#/${page}`; });
+    return;
+  }
   const el = $(`.page[data-page="${page}"]`);
   $$('.page').forEach((p) => p.classList.toggle('active', p === el));
   const parent = el.dataset.parent;
@@ -514,6 +573,7 @@ if (!native && 'serviceWorker' in navigator && window.isSecureContext && !new UR
 
 if (native) {
   native.onBack(() => {
+    if (app.alarmActive?.()) return;
     const open = [...document.querySelectorAll('dialog[open]')].pop();
     if (open) { open.close(); return; }
     if (document.body.classList.contains('riding')) { app.setRiding(false); return; }
@@ -526,6 +586,7 @@ if (native) {
   });
   native.onResume(() => {
     updateWakeLock();
+    app.updateBars();
     app.emit('page', app.page);
     refreshDashboardStatus();
     scheduleAutoConnect(1000);
@@ -591,7 +652,7 @@ if (native?.dashboard) {
   $('#btnDashLauncher').addEventListener('click', () => {
     native.dashboard.openOtherLauncher().catch((err) => toast({ level: 'warn', title: 'Impossible', message: err?.message || String(err) }));
   });
-  app.events.addEventListener('page', (e) => { if (e.detail === 'settings') refreshDashboardStatus(); });
+  app.events.addEventListener('page', (e) => { if (e.detail === 'kiosk') refreshDashboardStatus(); });
 }
 
 // ------------------------------------------------------------ Démarrage
@@ -607,7 +668,14 @@ initLive(app);
 initTrips(app);
 initTools(app);
 initSettings(app);
+initRide(app);
+initCross(app);
+initKiosk(app, native);
+initAlarm(app, native);
+initPerf(app);
 route();
+// Le premier toucher autorise le son (sirène, bips) dans la WebView
+document.addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
 setConnState('disconnected', '');
 
 // Accès console pour le débogage
@@ -620,6 +688,7 @@ if (new URLSearchParams(location.search).has('demo')) connect('demo');
 if (native) {
   applyDashboard();
   refreshDashboardStatus();
+  app.updateBars();
   if (store.settings.dashboard.startRiding) app.setRiding(true);
   scheduleAutoConnect(600);
 }

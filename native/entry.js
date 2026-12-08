@@ -66,6 +66,31 @@ window.CustomVescNative = {
       try { await Dashboard.setOrientation({ orientation }); } catch { /* non disponible */ }
     },
   },
+  // Kiosque : téléphone bloqué sur RideDash, réveil au branchement, luminosité, alarme
+  kiosk: {
+    async set(opts) {
+      try { await Dashboard.setKiosk(opts); } catch { /* non disponible */ }
+    },
+    async status() {
+      try { return await Dashboard.kioskStatus(); } catch { return { lockTask: false, plugged: false }; }
+    },
+    async lockTask(on) {
+      try { return await Dashboard.lockTask({ on }); } catch (err) { return { active: false, error: err?.message }; }
+    },
+    async brightness(level) {
+      try { await Dashboard.setBrightness({ level }); } catch { /* non disponible */ }
+    },
+    onPower(handler) { return Dashboard.addListener('power', handler); },
+    async wake() {
+      try { await Dashboard.wake(); } catch { /* non disponible */ }
+    },
+    async alarmVolume(on) {
+      try { await Dashboard.alarmVolume({ on }); } catch { /* non disponible */ }
+    },
+  },
+  speak(text, flush = false) {
+    Dashboard.speak({ text, flush }).catch(() => {});
+  },
   async version() {
     try { return await App.getInfo(); } catch { return null; }
   },

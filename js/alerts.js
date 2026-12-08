@@ -5,9 +5,39 @@ import { fmt, toTemp, tempUnit, toSpeed, speedUnit } from './units.js';
 let audioCtx = null;
 
 export function unlockAudio() {
-  if (audioCtx) return;
+  if (audioCtx) {
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return;
+  }
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (Ctx) audioCtx = new Ctx();
+}
+
+let sirenNodes = null;
+
+/** Sirène d'alarme (balayage 450 → 1350 Hz) jusqu'à siren(false). */
+export function siren(on) {
+  if (on) {
+    unlockAudio();
+    if (!audioCtx || sirenNodes) return;
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = 900;
+    const lfo = audioCtx.createOscillator();
+    lfo.frequency.value = 1.7;
+    const depth = audioCtx.createGain();
+    depth.gain.value = 450;
+    lfo.connect(depth).connect(osc.frequency);
+    const gain = audioCtx.createGain();
+    gain.gain.value = 0.55;
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    lfo.start();
+    sirenNodes = { osc, lfo };
+  } else if (sirenNodes) {
+    try { sirenNodes.osc.stop(); sirenNodes.lfo.stop(); } catch { /* déjà arrêtée */ }
+    sirenNodes = null;
+  }
 }
 
 export function beep(freq = 880, ms = 150, times = 1) {

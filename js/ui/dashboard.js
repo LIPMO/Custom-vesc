@@ -2,6 +2,7 @@
 import { $, setText, esc } from './dom.js';
 import { Gauge } from './gauge.js';
 import { fmt, fmtDuration, toSpeed, toDist, toTemp, toConsumption, speedUnit } from '../units.js';
+import { rideLabel } from '../modes.js';
 
 const roundUp = (v, step) => Math.ceil(v / step) * step;
 
@@ -33,7 +34,8 @@ export function initDashboard(app) {
   function refreshGauge() {
     gauge.setScale(gaugeMax());
     const m = store.activeMode;
-    gauge.setLimit(store.locked || !m.speedMax ? null : toSpeed(m.speedMax, store.settings.units));
+    const free = store.locked || !m.speedMax || store.settings.ride.unlimited;
+    gauge.setLimit(free ? null : toSpeed(m.speedMax, store.settings.units));
   }
 
   function renderChips() {
@@ -51,7 +53,8 @@ export function initDashboard(app) {
   function renderMode() {
     const m = store.activeMode;
     document.body.style.setProperty('--mode', store.locked ? 'var(--danger)' : m.color);
-    setText(els.badge, store.locked ? 'Verrouillé' : m.name);
+    const extra = rideLabel(store.settings.ride);
+    setText(els.badge, store.locked ? 'Verrouillé' : extra ? `${m.name} · ${extra}` : m.name);
     els.badge.classList.toggle('locked', store.locked);
     renderChips();
     refreshGauge();
@@ -131,7 +134,7 @@ export function initDashboard(app) {
   telemetry.addEventListener('trip', () => renderTrip(telemetry.trip.stats));
   store.addEventListener('change', (e) => {
     const w = e.detail.what;
-    if (w === 'activeMode' || w === 'modes' || w === 'locked' || w === 'all' || w.startsWith('settings.units') || w.startsWith('settings.display')) {
+    if (w === 'activeMode' || w === 'modes' || w === 'locked' || w === 'all' || w.startsWith('settings.units') || w.startsWith('settings.display') || w.startsWith('settings.ride')) {
       if (w.startsWith('settings.units')) dynamicMax = 0;
       renderMode();
       renderTrip(telemetry.trip.stats);

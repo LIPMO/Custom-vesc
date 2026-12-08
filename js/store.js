@@ -6,7 +6,10 @@ export const DEFAULT_SETTINGS = {
   vehicle: { motorPoles: 30, gearRatio: 1, wheelDiameterMm: 254 },
   battery: { cells: 13, chemistry: 'liion', capacityAh: 15, resistanceMohm: 80, defaultConsumption: 18 },
   units: { speed: 'kmh', temp: 'c' },
-  display: { theme: 'dark', gaugeMax: 0, keepAwake: true },
+  // style : écran du mode conduite (classic = compteur, cross = moto électrique, minimal = vitesse seule)
+  display: { theme: 'dark', gaugeMax: 0, keepAwake: true, style: 'cross', mirror: false },
+  // Réglage rapide, appliqué par-dessus le mode actif : puissance 10–100 %, frein régénératif, illimité
+  ride: { power: 100, regen: 100, unlimited: false },
   telemetry: { rateHz: 10, canPoll: false, canSum: true, canIds: [] },
   alerts: { fetTemp: 80, motorTemp: 100, lowBattery: 15, speedWarn: 0, sound: true, vibrate: true },
   connection: { acceptAllBle: false, autoReconnect: true, reapplyMode: true, autoScanCan: false },
@@ -14,6 +17,15 @@ export const DEFAULT_SETTINGS = {
   gps: { record: false },
   // Mode tableau de bord (APK Android) : téléphone dédié au véhicule
   dashboard: { autoConnect: true, startRiding: false, alwaysOn: false, orientation: 'auto' },
+  // Kiosque : téléphone verrouillé sur RideDash (pin = empreinte du code, '' = aucun code)
+  kiosk: {
+    pin: '', protectSettings: true, protectUnlock: false,
+    lockTask: false, immersive: false, wakeOnPower: false, showOnLock: false, awakeCharging: false,
+  },
+  // Écran : luminosité (-1 = celle d'Android), atténuation à l'arrêt, économiseur
+  screen: { brightness: -1, dimParked: false, dimLevel: 15, dimAfter: 30, saver: false, saverAfter: 5 },
+  alarm: { enabled: true, motion: false, maxVolume: true },
+  voice: { enabled: false, mode: true, battery: true, alerts: true, connection: true, perf: true },
 };
 
 export const MODE_COLORS = ['#3ee08a', '#3ee0c5', '#4da3ff', '#a78bfa', '#ffb547', '#ff7a45', '#ff5c6c', '#f472b6'];

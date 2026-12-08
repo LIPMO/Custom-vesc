@@ -65,12 +65,21 @@ Si RideDash était déjà installé (APK), vos réglages, modes et trajets sont 
 1. L'animation RideDash s'affiche pendant le démarrage.
 2. Une dizaine de secondes après l'arrivée d'Android, **RideDash s'ouvre comme écran d'accueil**.
 3. Touchez **Connecter → Bluetooth** et choisissez votre contrôleur **une seule fois**. Ensuite, la connexion est automatique à chaque démarrage.
-4. Dans **Réglages → Mode tableau de bord** :
+4. Dans **Plus → Kiosque et écran → Mode tableau de bord** :
    - **Connexion automatique** (activée par défaut) ;
    - **Démarrer en mode conduite** : compteur plein écran dès l'ouverture ;
    - **Écran toujours allumé** : même sans connexion ni charge ;
    - **Orientation** : *Paysage (support guidon)* pour un téléphone posé en travers ;
    - **Autres applis** ouvre l'ancien bureau Asus (pour lancer une autre appli), **Réglages Android** ouvre les paramètres.
+5. Toujours dans **Kiosque et écran**, pour un vrai tableau de bord d'origine :
+   - **Définir un code** (4 à 8 chiffres) : réglages, sortie du kiosque, déverrouillage et alarme protégés ;
+   - **Bloquer le téléphone sur RideDash** : boutons Accueil et Applis récentes inactifs (épinglage d'Android ; si rien ne se passe, activez « Épinglage d'application » dans Paramètres → Sécurité) ;
+   - **Plein écran permanent**, **Allumer l'écran au branchement**, **Par-dessus l'écran de verrouillage** ;
+   - **Luminosité** 100 % (plein soleil), **Atténuer à l'arrêt**, **Économiseur d'écran** ;
+   - **Alarme antivol** et **Annonces vocales**.
+6. Dans **Réglages → Affichage → Écran du mode conduite** : **Cross** (conseillé en paysage), **Minimal** ou **Classique**.
+
+> Code oublié : Paramètres Android → Applications → RideDash → Stockage → **Effacer les données** (tous les réglages et trajets sont remis à zéro ; faites une sauvegarde avant).
 
 Conseils pour un téléphone fixé sur le véhicule :
 - **Paramètres → Sécurité → Verrouillage de l'écran : Aucun**, pour arriver directement sur le compteur.
@@ -79,7 +88,7 @@ Conseils pour un téléphone fixé sur le véhicule :
 
 ## Revenir au bureau Asus
 
-- RideDash → **Réglages → Mode tableau de bord → Choisir l'écran d'accueil** → choisissez le lanceur Asus ;
+- RideDash → **Plus → Kiosque et écran → Choisir l'écran d'accueil** → choisissez le lanceur Asus (désactivez d'abord « Bloquer le téléphone sur RideDash ») ;
 - ou **Paramètres Android → Applications → Applications par défaut → Application d'accueil**.
 
 Le module reste installé (application système, animation, autorisations) ; vous pouvez remettre RideDash en écran d'accueil de la même façon.
@@ -109,7 +118,7 @@ et **Reboot System** : Magisk retire le module proprement au démarrage. (Suppri
 3. Magisk désactive aussi tous les modules si vous démarrez Android en **mode sans échec**.
 4. En dernier recours : **Restore** de la sauvegarde de l'étape 0.
 
-**RideDash ne devient pas l'écran d'accueil** : choisissez-le dans RideDash → Réglages → Mode tableau de bord → Choisir l'écran d'accueil.
+**RideDash ne devient pas l'écran d'accueil** : choisissez-le dans RideDash → Plus → Kiosque et écran → Choisir l'écran d'accueil.
 
 **L'animation Asus s'affiche toujours** : certaines versions du système rangent l'animation dans un autre emplacement (`/oem`). Le reste du module fonctionne normalement.
 
@@ -119,7 +128,7 @@ et **Reboot System** : Magisk retire le module proprement au démarrage. (Suppri
 
 Le module a été préparé pour le Zenfone 5Z mais fonctionne sur **tout téléphone Android 7 ou plus récent avec Magisk 20.4+**. L'installation (TWRP et Magisk) et les scripts de démarrage sont vérifiés automatiquement à chaque compilation (`tests/systeme.test.mjs`), mais **pas encore sur un vrai Zenfone 5Z** : faites bien la sauvegarde de l'étape 0.
 
-Sans root, l'APK seul offre déjà le **mode tableau de bord** (connexion automatique, écran d'accueil, orientation, écran allumé) : seules l'application système, l'animation de démarrage et les autorisations automatiques demandent le module.
+Sans root, l'APK seul offre déjà le **mode tableau de bord et le kiosque** (connexion automatique, écran d'accueil, code, téléphone bloqué, réveil au branchement, luminosité, alarme, voix) : seules l'application système, l'animation de démarrage et les autorisations automatiques demandent le module.
 
 ## Contenu du module
 

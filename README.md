@@ -8,6 +8,10 @@
   <img src="docs/capture-temps-reel.png" width="260" alt="Graphiques temps réel">
 </p>
 
+<p align="center">
+  <img src="docs/photos/10-ecran-cross.png" width="640" alt="Écran Cross du mode conduite">
+</p>
+
 Plus de captures dans [`docs/photos`](docs/photos).
 
 ## Fonctionnalités
@@ -20,8 +24,13 @@ Plus de captures dans [`docs/photos`](docs/photos).
   - le freinage régénératif (% du courant de frein max),
   - la puissance max (W),
   - en avancé : rapport cyclique max et limites de courant batterie.
-- **Verrouillage** : coupe l'accélération (le frein reste actif).
-- **Mode conduite** plein écran, adapté au paysage ; écran maintenu allumé.
+- **Puissance réglable en roulant**, comme sur les motos électriques tout-terrain : de 10 à 100 % par pas de 10, frein régénératif de 0 à 100 %, et **∞ Illimité** (toutes les limites retirées, après confirmation). Le réglage s'applique par-dessus le mode actif.
+- **Verrouillage** : coupe l'accélération (le frein reste actif), avec **code** facultatif pour déverrouiller.
+- **Mode conduite** plein écran, trois écrans au choix :
+  - **Cross** : vitesse géante, barre de puissance à segments, kW, puissance et frein en grand avec boutons − / + / ∞, mode précédent / suivant (ou glisser sur la vitesse), températures, autonomie, horloge ;
+  - **Minimal** : la vitesse seule, lisible de loin ;
+  - **Classique** : compteur à aiguille.
+- **Miroir (affichage tête haute)** : image inversée à lire en reflet sur un pare-brise.
 - Batterie en % (Li-ion, LiFePO4, LiPo) avec compensation de la chute de tension, **autonomie estimée** d'après votre consommation réelle.
 - Courants, rapport cyclique, températures contrôleur et moteur (avec seuils colorés).
 
@@ -30,6 +39,17 @@ Plus de captures dans [`docs/photos`](docs/photos).
 - Trace **GPS** optionnelle, export **CSV** et **GPX**.
 - Odomètre, totaux, record de vitesse.
 - **Graphiques temps réel** : vitesse, puissance, courants, tension, batterie, températures, rapport cyclique, ERPM (fenêtre 30 s / 1 min / 5 min, pause).
+
+**Performance**
+- **Chrono départ arrêté** : 0-25, 0-50 et 0-80 km/h (20/30/50 mph), 100 m et 201 m (⅛ mile) avec vitesse au passage, vitesse et puissance max, records et historique. Le chrono s'arme tout seul à l'arrêt et part au premier tour de roue.
+
+**Téléphone dédié (kiosque, façon Fully Kiosk)**
+- RideDash en **écran d'accueil**, **connexion automatique** au contrôleur, orientation fixe, démarrage en mode conduite.
+- **Code d'accès** : réglages, sortie du kiosque, déverrouillage du véhicule et arrêt de l'alarme protégés.
+- **Téléphone bloqué sur RideDash** (épinglage d'Android), **plein écran permanent**, **écran allumé au branchement** du véhicule, **par-dessus l'écran de verrouillage**.
+- **Luminosité** fixe (plein soleil / nuit), **atténuation à l'arrêt**, **économiseur d'écran** (horloge) quand le contrôleur est éteint, **écran allumé pendant la charge**.
+- **Alarme antivol** : véhicule verrouillé, armée après 5 s à l'arrêt ; si la roue tourne (ou si le téléphone est secoué), sirène, vibrations, volume au maximum et écran rouge clignotant.
+- **Annonces vocales** : mode et puissance, batterie tous les 10 %, alertes, connexion, temps du chrono.
 
 **Sécurité et diagnostic**
 - **Alertes** : défaut contrôleur, surchauffe, batterie faible, bip de vitesse (son et vibration).
@@ -66,7 +86,7 @@ L'APK est compilé par **GitHub Actions** à chaque envoi sur la branche par dé
 
 ### Téléphone dédié (Zenfone 5Z, TWRP, Magisk)
 
-Pour un vieux téléphone fixé en permanence sur le véhicule : dans l'APK, **Réglages → Mode tableau de bord** fait de RideDash l'écran d'accueil, avec connexion automatique au contrôleur, orientation fixe et écran toujours allumé. Sur un téléphone rooté (par exemple un **Asus Zenfone 5Z** avec TWRP), le module Magisk **RideDash Système** va plus loin : application système, animation de démarrage RideDash, autorisations accordées d'office, pas de mise en veille par l'économiseur de batterie.
+Pour un vieux téléphone fixé en permanence sur le véhicule : dans l'APK, **Plus → Kiosque et écran** fait de RideDash l'écran d'accueil (connexion automatique, orientation fixe) et un vrai kiosque : code d'accès, téléphone bloqué sur l'appli, écran allumé au branchement, luminosité, économiseur, alarme antivol et annonces vocales. Sur un téléphone rooté (par exemple un **Asus Zenfone 5Z** avec TWRP), le module Magisk **RideDash Système** va plus loin : application système, animation de démarrage RideDash, autorisations accordées d'office, pas de mise en veille par l'économiseur de batterie.
 
 📦 **[Télécharger ridedash-systeme.zip](https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash-systeme.zip)** · guide pas à pas : [`docs/systeme-zenfone-5z.md`](docs/systeme-zenfone-5z.md)
 
@@ -137,6 +157,8 @@ css/app.css             style (thèmes sombre et clair)
 sw.js                   service worker (hors ligne)
 js/
   app.js                démarrage, connexion, navigation, modes, verrou
+  perf.js               chrono de performance (passages interpolés)
+  voice.js              annonces vocales
   telemetry.js          boucle d'acquisition, grandeurs dérivées, autonomie
   trip.js               enregistrement des trajets
   modes.js              mode → configuration temporaire VESC
@@ -152,7 +174,9 @@ js/
     faults.js           codes défaut expliqués
     transports/         ble.js (Nordic UART), native-ble.js (Bluetooth natif de l'APK),
                         serial.js (Web Serial), demo.js (simulateur)
-  ui/                   un module par écran + compteur, graphiques, recherche Bluetooth
+  ui/                   un module par écran + compteur, graphiques, recherche Bluetooth ;
+                        ride.js (puissance), cross.js (écran Cross), kiosk.js (kiosque),
+                        alarm.js (antivol), perf.js (chrono)
 native/entry.js         pont vers les modules natifs (Bluetooth, partage, écran allumé…)
 scripts/build-www.mjs   prépare www/ (appli + pont natif) pour l'APK
 scripts/build-systeme.sh  assemble le module Magisk RideDash Système
@@ -181,7 +205,7 @@ L'APK est signé avec la clé du dépôt (`android/app/custom-vesc.keystore`), p
 npm test
 ```
 
-Les tests couvrent les trames et le CRC, l'encodage des valeurs, la commande de configuration temporaire, les conversions, la batterie, la logique des modes et des trajets, un échange complet avec le contrôleur simulé (version, valeurs, mode, terminal, CAN) le transport Bluetooth natif de l'APK (découpage en paquets de 20 octets, reconnexion, appareil non VESC refusé) et le module RideDash Système (contenu, format de l'animation, installation TWRP et Magisk, scripts de démarrage et de retrait avec de fausses commandes Android).
+Les tests couvrent les trames et le CRC, l'encodage des valeurs, la commande de configuration temporaire, les conversions, la batterie, la logique des modes et des trajets, un échange complet avec le contrôleur simulé (version, valeurs, mode, terminal, CAN) le transport Bluetooth natif de l'APK (découpage en paquets de 20 octets, reconnexion, appareil non VESC refusé) le réglage de puissance et l'illimité, le chrono (armement, passages interpolés, distances, records), les annonces vocales, et le module RideDash Système (contenu, format de l'animation, installation TWRP et Magisk, scripts de démarrage et de retrait avec de fausses commandes Android).
 
 ---
 

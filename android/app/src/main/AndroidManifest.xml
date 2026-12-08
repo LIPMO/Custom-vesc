@@ -69,6 +69,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Alertes par vibration -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Allumer l'écran au branchement et pendant l'alarme -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />

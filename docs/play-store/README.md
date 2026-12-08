@@ -82,8 +82,10 @@ COMPTEUR ET MODES DE VITESSE
 • Compteur de vitesse avec puissance instantanée et repère de la limite active
 • Modes Éco, Normal, Sport, Illimité et modes personnalisés, à changer d'un geste, même en roulant
 • Chaque mode règle la vitesse max, la marche arrière, l'accélération, le freinage régénératif et la puissance max
-• Verrouillage : coupe l'accélération quand le véhicule est garé
-• Mode conduite plein écran, adapté au paysage, écran toujours allumé
+• Puissance réglable en roulant de 10 à 100 %, frein régénératif réglable, et mode illimité sur terrain privé
+• Verrouillage : coupe l'accélération quand le véhicule est garé, avec alarme antivol si la roue tourne
+• Mode conduite plein écran : écran Cross (grands chiffres, barre de puissance), Minimal ou compteur classique, miroir pour affichage tête haute
+• Chrono de performance : 0-25 / 0-50 km/h, 100 m, records
 
 BATTERIE ET TRAJETS
 • Batterie en % (Li-ion, LiFePO4, LiPo) et autonomie estimée selon votre consommation réelle
@@ -96,6 +98,7 @@ SÉCURITÉ ET DIAGNOSTIC
 • Graphiques temps réel : vitesse, puissance, courants, tension, températures
 • Bi-moteur : détection des contrôleurs sur le bus CAN, modes appliqués à tous
 • Terminal VESC, test moteur roue levée, calibration de la roue au GPS
+• Téléphone dédié : écran d'accueil, connexion automatique, code d'accès, écran allumé au branchement, luminosité, économiseur, annonces vocales
 
 SANS COMPTE, SANS PUBLICITÉ
 Aucune donnée n'est collectée ni envoyée : tout reste sur votre téléphone. Un mode démo permet de découvrir l'application sans matériel.

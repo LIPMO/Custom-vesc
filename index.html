@@ -51,6 +51,11 @@
       <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
       <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
       <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/></symbol>
+      <symbol id="i-kiosk" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 6h4"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11"/></symbol>
+      <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M9 2h6M19 6l-1.5 1.5"/></symbol>
+      <symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 0 1 10 0v6"/><path d="M5 21h14v-3H5zM12 2v2M4.2 5.2l1.4 1.4M19.8 5.2l-1.4 1.4"/></symbol>
+      <symbol id="i-voice" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
       <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
     </defs>
   </svg>
@@ -81,6 +86,41 @@
     <main id="main">
       <!-- ============================================ TABLEAU DE BORD -->
       <section class="page" data-page="dashboard" data-title="RideDash">
+        <!-- Écran du mode conduite « Cross » / « Minimal » (plein écran) -->
+        <div class="cross" id="cross">
+          <div class="x-top">
+            <button class="x-arrow" id="xPrev" aria-label="Mode précédent">‹</button>
+            <div class="x-mode"><small>MODE</small><b id="xMode">Normal</b></div>
+            <button class="x-arrow" id="xNext" aria-label="Mode suivant">›</button>
+            <div class="x-clock" id="xClock">--:--</div>
+            <div class="x-batt"><span class="x-batt-icon" id="xBattIcon"><i></i><i></i><i></i><i></i><i></i></span><b id="xBatt">–</b><small>%</small></div>
+            <button class="x-icon" id="xLock" aria-label="Verrouiller"><svg><use href="#i-lock"/></svg></button>
+            <button class="x-icon" id="xExit" aria-label="Quitter le mode conduite"><svg><use href="#i-shrink"/></svg></button>
+          </div>
+          <div class="x-bar"><div class="x-seg" id="xSeg"></div></div>
+          <div class="x-main">
+            <div class="x-speed" id="xSpeedBox"><b id="xSpeed">0</b><span class="u-speed">km/h</span></div>
+            <div class="x-side">
+              <div class="x-kw"><b id="xKw">0,0</b><small>kW</small></div>
+              <div class="x-level"><small>PUISSANCE</small><b id="xLevel">100 %</b></div>
+              <div class="x-btns">
+                <button id="xDown" aria-label="Moins de puissance">−</button>
+                <button id="xUp" aria-label="Plus de puissance">+</button>
+                <button id="xUnl" class="x-unl" aria-label="Illimité">∞</button>
+              </div>
+              <div class="x-regen"><small>FREIN RÉGÉN.</small><b id="xRegen">100 %</b></div>
+            </div>
+          </div>
+          <div class="x-stats">
+            <div id="xTileFet"><small>CONTRÔLEUR</small><b><span id="xTempFet">–</span><i class="u-temp">°C</i></b></div>
+            <div id="xTileMotor"><small>MOTEUR</small><b><span id="xTempMotor">–</span><i class="u-temp">°C</i></b></div>
+            <div><small>AUTONOMIE</small><b><span id="xRange">–</span><i class="u-dist">km</i></b></div>
+            <div><small>TRAJET</small><b><span id="xTrip">0,0</span><i class="u-dist">km</i></b></div>
+            <div><small>TENSION</small><b><span id="xVolt">–</span><i>V</i></b></div>
+          </div>
+          <button class="x-status" id="xStatus" hidden></button>
+        </div>
+
         <div class="card connect-cta" id="connectCta">
           <div>
             <h2>Aucun contrôleur connecté</h2>
@@ -101,6 +141,24 @@
         </div>
 
         <div class="mode-chips" id="modeChips" role="radiogroup" aria-label="Mode de conduite"></div>
+
+        <div class="card ride-card" id="rideCard">
+          <div class="ride-row">
+            <span class="ride-label"><svg><use href="#i-bolt"/></svg>Puissance</span>
+            <button class="ride-step" data-ride="power" data-step="-10" aria-label="Moins de puissance">−</button>
+            <input type="range" min="10" max="100" step="5" id="ridePower" aria-label="Puissance">
+            <button class="ride-step" data-ride="power" data-step="10" aria-label="Plus de puissance">+</button>
+            <b class="ride-val" id="ridePowerVal">100 %</b>
+          </div>
+          <div class="ride-row">
+            <span class="ride-label"><svg><use href="#i-refresh"/></svg>Frein régén.</span>
+            <button class="ride-step" data-ride="regen" data-step="-10" aria-label="Moins de frein">−</button>
+            <input type="range" min="0" max="100" step="10" id="rideRegen" aria-label="Frein régénératif">
+            <button class="ride-step" data-ride="regen" data-step="10" aria-label="Plus de frein">+</button>
+            <b class="ride-val" id="rideRegenVal">100 %</b>
+          </div>
+          <button class="btn block unlimited-btn" id="btnUnlimited"><span class="inf">∞</span><span id="unlimitedLabel">Illimité</span></button>
+        </div>
 
         <div class="card battery-card">
           <div class="battery-head">
@@ -223,6 +281,8 @@
           <a href="#/faults" class="list-item"><span class="li-icon"><svg><use href="#i-alert"/></svg></span><span class="li-main"><b>Journal des défauts</b><small>Historique des codes défaut et explications</small></span><span class="badge" id="faultCount" hidden>0</span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/terminal" class="list-item"><span class="li-icon"><svg><use href="#i-terminal"/></svg></span><span class="li-main"><b>Terminal</b><small>Commandes texte du firmware VESC</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/motor" class="list-item"><span class="li-icon"><svg><use href="#i-motor"/></svg></span><span class="li-main"><b>Test moteur</b><small>Faire tourner la roue levée, sens de rotation</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/perf" class="list-item"><span class="li-icon"><svg><use href="#i-timer"/></svg></span><span class="li-main"><b>Performance</b><small>Chrono 0-25 / 0-50 km/h, 100 m, records</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/kiosk" class="list-item"><span class="li-icon"><svg><use href="#i-kiosk"/></svg></span><span class="li-main"><b>Kiosque et écran</b><small>Téléphone dédié, code, luminosité, alarme, voix</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/settings" class="list-item"><span class="li-icon"><svg><use href="#i-gear"/></svg></span><span class="li-main"><b>Réglages</b><small>Véhicule, batterie, unités, alertes, connexion</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
           <a href="#/about" class="list-item"><span class="li-icon"><svg><use href="#i-info"/></svg></span><span class="li-main"><b>À propos et aide</b><small>Compatibilité, installation, conseils</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
         </div>
@@ -384,6 +444,17 @@
           <label class="field"><span>Thème</span>
             <select data-setting="display.theme"><option value="dark">Sombre</option><option value="light">Clair</option><option value="auto">Automatique</option></select>
           </label>
+          <label class="field"><span>Écran du mode conduite</span>
+            <select data-setting="display.style">
+              <option value="cross">Cross : grands chiffres, barre de puissance</option>
+              <option value="minimal">Minimal : la vitesse seule, en très grand</option>
+              <option value="classic">Classique : compteur à aiguille</option>
+            </select>
+          </label>
+          <label class="switch-row">
+            <span><b>Miroir (affichage tête haute)</b><small>Image inversée, à lire en reflet sur un pare-brise ou une visière.</small></span>
+            <input type="checkbox" class="switch" data-setting="display.mirror">
+          </label>
           <label class="field"><span>Graduation max du compteur (<span class="u-speed">km/h</span>)</span><input type="number" min="0" max="200" step="5" data-setting="display.gaugeMax" data-unit="speed"><small>0 = automatique selon le mode actif.</small></label>
           <label class="switch-row">
             <span><b>Garder l'écran allumé</b><small>Pendant la connexion au contrôleur.</small></span>
@@ -429,6 +500,22 @@
           </label>
         </div>
 
+
+        <div class="card form">
+          <h3>Données</h3>
+          <div class="row wrap">
+            <button class="btn grow" id="btnExportSettings"><svg><use href="#i-download"/></svg>Exporter tout</button>
+            <label class="btn grow"><svg><use href="#i-upload"/></svg>Importer<input type="file" accept="application/json,.json" id="importFile2" hidden></label>
+          </div>
+          <button class="btn block ghost danger-text" id="btnResetAll">Tout réinitialiser</button>
+        </div>
+      </section>
+
+      <!-- ============================================ KIOSQUE ET ÉCRAN -->
+      <section class="page" data-page="kiosk" data-title="Kiosque et écran" data-parent="more">
+        <div class="card web-only">
+          <p class="muted small-text">Le blocage du téléphone, le réveil au branchement et la luminosité demandent l'<a href="https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash.apk">application Android</a>. Dans le navigateur : atténuation, économiseur, alarme et voix.</p>
+        </div>
         <div class="card form native-only" id="dashboardCard">
           <h3>Mode tableau de bord</h3>
           <p class="muted small-text">Pour un téléphone dédié au véhicule : RideDash remplace l'écran d'accueil, s'ouvre au démarrage du téléphone et se connecte tout seul au contrôleur.</p>
@@ -460,12 +547,124 @@
         </div>
 
         <div class="card form">
-          <h3>Données</h3>
+          <h3>Kiosque</h3>
+          <p class="muted small-text">Comme un tableau de bord d'origine : le téléphone reste sur RideDash, personne ne peut en sortir ni changer les réglages sans le code.</p>
+          <div class="dash-status" id="kioskStatus"></div>
           <div class="row wrap">
-            <button class="btn grow" id="btnExportSettings"><svg><use href="#i-download"/></svg>Exporter tout</button>
-            <label class="btn grow"><svg><use href="#i-upload"/></svg>Importer<input type="file" accept="application/json,.json" id="importFile2" hidden></label>
+            <button class="btn grow" id="btnPinSet"><svg><use href="#i-lock"/></svg><span>Définir un code</span></button>
+            <button class="btn grow ghost danger-text" id="btnPinClear" hidden>Supprimer le code</button>
           </div>
-          <button class="btn block ghost danger-text" id="btnResetAll">Tout réinitialiser</button>
+          <label class="switch-row">
+            <span><b>Code pour les réglages</b><small>Réglages, kiosque, autres applis et sortie du kiosque.</small></span>
+            <input type="checkbox" class="switch" data-setting="kiosk.protectSettings">
+          </label>
+          <label class="switch-row">
+            <span><b>Code pour déverrouiller le véhicule</b><small>Et pour arrêter l'alarme antivol.</small></span>
+            <input type="checkbox" class="switch" data-setting="kiosk.protectUnlock">
+          </label>
+          <label class="switch-row native-only">
+            <span><b>Bloquer le téléphone sur RideDash</b><small>Épinglage d'Android : boutons Accueil et Applis récentes inactifs. Si rien ne se passe, activez « Épinglage d'application » dans les réglages de sécurité d'Android.</small></span>
+            <input type="checkbox" class="switch" data-setting="kiosk.lockTask">
+          </label>
+          <label class="switch-row native-only">
+            <span><b>Plein écran permanent</b><small>Barres d'état et de navigation masquées partout.</small></span>
+            <input type="checkbox" class="switch" data-setting="kiosk.immersive">
+          </label>
+          <label class="switch-row native-only">
+            <span><b>Allumer l'écran au branchement</b><small>Quand le véhicule alimente le téléphone (USB), l'écran s'allume sur RideDash.</small></span>
+            <input type="checkbox" class="switch" data-setting="kiosk.wakeOnPower">
+          </label>
+          <label class="switch-row native-only">
+            <span><b>Par-dessus l'écran de verrouillage</b><small>RideDash s'affiche sans taper le code du téléphone.</small></span>
+            <input type="checkbox" class="switch" data-setting="kiosk.showOnLock">
+          </label>
+          <label class="switch-row">
+            <span><b>Écran allumé pendant la charge</b><small>Il s'éteint normalement quand le véhicule est coupé.</small></span>
+            <input type="checkbox" class="switch" data-setting="kiosk.awakeCharging">
+          </label>
+        </div>
+
+        <div class="card form">
+          <h3>Luminosité et veille</h3>
+          <label class="field native-only"><span>Luminosité</span>
+            <select data-setting="screen.brightness" data-type="number">
+              <option value="-1">Automatique (réglage d'Android)</option>
+              <option value="100">100 % (plein soleil)</option>
+              <option value="80">80 %</option>
+              <option value="60">60 %</option>
+              <option value="40">40 %</option>
+              <option value="20">20 % (nuit)</option>
+            </select>
+          </label>
+          <label class="switch-row">
+            <span><b>Atténuer à l'arrêt</b><small>Écran assombri quand le véhicule est arrêté et que personne ne touche l'écran.</small></span>
+            <input type="checkbox" class="switch" data-setting="screen.dimParked">
+          </label>
+          <div class="row wrap">
+            <label class="field grow"><span>Après</span>
+              <select data-setting="screen.dimAfter" data-type="number"><option value="15">15 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option></select>
+            </label>
+            <label class="field grow"><span>Niveau</span>
+              <select data-setting="screen.dimLevel" data-type="number"><option value="5">5 %</option><option value="15">15 %</option><option value="30">30 %</option><option value="50">50 %</option></select>
+            </label>
+          </div>
+          <label class="switch-row">
+            <span><b>Économiseur d'écran</b><small>Horloge sur fond noir quand le contrôleur est éteint. Toucher pour revenir.</small></span>
+            <input type="checkbox" class="switch" data-setting="screen.saver">
+          </label>
+          <label class="field"><span>Économiseur après</span>
+            <select data-setting="screen.saverAfter" data-type="number"><option value="1">1 min</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option></select>
+          </label>
+        </div>
+
+        <div class="card form">
+          <h3>Alarme antivol</h3>
+          <p class="muted small-text">Quand le véhicule est verrouillé (cadenas), RideDash surveille la roue : si quelqu'un le déplace, sirène, vibrations et écran rouge clignotant.</p>
+          <label class="switch-row">
+            <span><b>Alarme quand le véhicule est verrouillé</b><small>Armée après 5 s à l'arrêt, déclenchée si la roue tourne. Le téléphone doit rester connecté au contrôleur.</small></span>
+            <input type="checkbox" class="switch" data-setting="alarm.enabled">
+          </label>
+          <label class="switch-row">
+            <span><b>Détecter aussi les secousses</b><small>Avec l'accéléromètre du téléphone fixé sur le véhicule.</small></span>
+            <input type="checkbox" class="switch" data-setting="alarm.motion">
+          </label>
+          <label class="switch-row native-only">
+            <span><b>Volume au maximum</b><small>Pendant l'alarme, puis volume d'avant.</small></span>
+            <input type="checkbox" class="switch" data-setting="alarm.maxVolume">
+          </label>
+          <button class="btn block" id="btnAlarmTest"><svg><use href="#i-siren"/></svg>Tester l'alarme (3 s)</button>
+        </div>
+
+        <div class="card form">
+          <h3>Annonces vocales</h3>
+          <label class="switch-row">
+            <span><b>Annonces vocales</b><small>RideDash parle : pratique sans quitter la route des yeux.</small></span>
+            <input type="checkbox" class="switch" data-setting="voice.enabled">
+          </label>
+          <label class="switch-row"><span><b>Changement de mode et de puissance</b></span><input type="checkbox" class="switch" data-setting="voice.mode"></label>
+          <label class="switch-row"><span><b>Batterie</b><small>Tous les 10 %.</small></span><input type="checkbox" class="switch" data-setting="voice.battery"></label>
+          <label class="switch-row"><span><b>Alertes</b><small>Surchauffe, défaut, batterie faible.</small></span><input type="checkbox" class="switch" data-setting="voice.alerts"></label>
+          <label class="switch-row"><span><b>Connexion</b></span><input type="checkbox" class="switch" data-setting="voice.connection"></label>
+          <label class="switch-row"><span><b>Chrono de performance</b></span><input type="checkbox" class="switch" data-setting="voice.perf"></label>
+          <button class="btn block" id="btnVoiceTest"><svg><use href="#i-voice"/></svg>Tester la voix</button>
+        </div>
+      </section>
+
+      <!-- ============================================ PERFORMANCE -->
+      <section class="page" data-page="perf" data-title="Performance" data-parent="more">
+        <div class="card perf-live" id="perfLive">
+          <div class="perf-state" id="perfState">Arrêtez-vous pour armer le chrono</div>
+          <div class="perf-timer"><b id="perfTime">0,00</b><small>s</small></div>
+          <div class="perf-speed"><b id="perfSpeed">0</b> <span class="u-speed">km/h</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Passages</h3><span class="muted small-text">dernier · record</span></div>
+          <div class="perf-table" id="perfTable"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Historique</h3><button class="btn small ghost" id="btnPerfClear"><svg><use href="#i-trash"/></svg>Effacer</button></div>
+          <div class="list" id="perfHistory"></div>
+          <p class="muted small-text">Départ arrêté : arrêtez-vous une seconde, le chrono s'arme, puis accélérez à fond. Le passage s'arrête quand vous relâchez. Mesures faites avec la vitesse du contrôleur (10 mesures par seconde, passages interpolés). Terrain privé uniquement.</p>
         </div>
       </section>
 
@@ -631,6 +830,31 @@
       <button class="btn primary" value="ok" id="confirmOk">Confirmer</button>
     </div>
   </dialog>
+
+  <dialog id="pinDialog" class="sheet small">
+    <h2 id="pinTitle">Code</h2>
+    <p id="pinText" class="muted"></p>
+    <input type="password" id="pinInput" class="pin-input" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8" aria-label="Code">
+    <p class="pin-error" id="pinError" hidden></p>
+    <div class="sheet-actions">
+      <div class="grow"></div>
+      <button class="btn" id="pinCancel">Annuler</button>
+      <button class="btn primary" id="pinOk">Valider</button>
+    </div>
+  </dialog>
+
+  <div class="dimmer" id="dimmer" aria-hidden="true"></div>
+  <div class="saver" id="saver" hidden>
+    <div class="saver-clock" id="saverClock">--:--</div>
+    <div class="saver-date" id="saverDate"></div>
+    <div class="saver-brand"><svg><use href="#i-bolt"/></svg>RideDash · toucher pour revenir</div>
+  </div>
+  <div class="alarm" id="alarmOverlay" hidden>
+    <svg class="alarm-icon"><use href="#i-siren"/></svg>
+    <div class="alarm-title">ALARME</div>
+    <div class="alarm-reason" id="alarmReason">Mouvement détecté</div>
+    <button class="btn alarm-stop" id="alarmStop">Arrêter l'alarme</button>
+  </div>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
