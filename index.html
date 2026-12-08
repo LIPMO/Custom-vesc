@@ -202,6 +202,10 @@
           <button class="btn" id="btnLockDash"><svg><use href="#i-lock"/></svg><span>Verrouiller</span></button>
           <button class="btn" id="btnNewTrip"><svg><use href="#i-flag"/></svg>Nouveau trajet</button>
         </div>
+        <div class="card today-card" id="todayCard" hidden>
+          <h3>Aujourd'hui</h3>
+          <div class="today-stats" id="todayStats"></div>
+        </div>
       </section>
 
       <!-- ============================================ MODES -->
@@ -490,9 +494,17 @@
             <select data-setting="units.temp"><option value="c">°C</option><option value="f">°F</option></select>
           </label>
           <label class="field"><span>Thème</span>
-            <select data-setting="display.theme"><option value="dark">Sombre</option><option value="light">Clair</option><option value="auto">Automatique (jour / nuit)</option></select>
-            <small>Automatique : selon la lumière ambiante (capteur du téléphone dans l'application Android), sinon selon le réglage clair / sombre du téléphone.</small>
+            <select data-setting="display.theme"><option value="dark">Sombre</option><option value="light">Clair</option><option value="auto">Automatique (jour / nuit)</option><option value="sun">Lever / coucher du soleil</option></select>
+            <small>Automatique : selon la lumière ambiante (capteur du téléphone dans l'application Android), sinon selon le réglage clair / sombre du téléphone. Lever / coucher du soleil : clair le jour, sombre la nuit, calculé pour l'endroit où vous êtes.</small>
           </label>
+          <label class="field"><span>Couleur d'accent</span>
+            <select data-setting="look.accent"><option value="">Turquoise (par défaut)</option><option value="blue">Bleu</option><option value="green">Vert</option><option value="orange">Orange</option><option value="red">Rouge</option><option value="violet">Violet</option><option value="pink">Rose</option><option value="yellow">Jaune</option></select>
+          </label>
+          <label class="field"><span>Taille des chiffres en conduite</span>
+            <select data-setting="look.digits"><option value="normal">Normale</option><option value="large">Grande</option><option value="huge">Très grande</option></select>
+          </label>
+          <label class="switch-row"><span><b>Double tape sur la vitesse</b><small>En conduite : passe à l'écran suivant (Cross, Minimal, Classique).</small></span><input type="checkbox" class="switch" data-setting="look.doubleTap"></label>
+          <label class="switch-row"><span><b>Résumé du jour</b><small>Distance, temps, énergie et coût du jour sur le tableau de bord.</small></span><input type="checkbox" class="switch" data-setting="look.today"></label>
           <label class="field"><span>Mode plein soleil</span>
             <select data-setting="display.sun"><option value="auto">Automatique (capteur de lumière)</option><option value="on">Toujours</option><option value="off">Jamais</option></select>
             <small>Fond blanc, chiffres noirs très épais et luminosité au maximum, pour lire l'écran en plein soleil.</small>
@@ -912,6 +924,13 @@
           <p class="web-only">Sur Android, l'application existe aussi en <b>APK</b> à installer directement :</p>
           <a class="btn block web-only" id="apkLink" href="https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash.apk" rel="noopener"><svg><use href="#i-download"/></svg>Télécharger l'APK Android</a>
           <p>Adresse de l'appli : <a href="https://lipmo.github.io/Custom-vesc/" target="_blank" rel="noopener"><b>lipmo.github.io/Custom-vesc</b></a></p>
+          <h4>Mises à jour</h4>
+          <p class="muted" id="updateInfo"></p>
+          <div class="row">
+            <button class="btn grow" id="btnUpdateCheck"><svg><use href="#i-refresh"/></svg>Vérifier les mises à jour</button>
+            <a class="btn primary" id="updateGet" hidden href="https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash.apk" rel="noopener"><svg><use href="#i-download"/></svg>Télécharger</a>
+          </div>
+          <label class="switch-row native-only"><span><b>Vérifier chaque jour</b><small>Interroge GitHub une fois par jour et prévient si une nouvelle version existe.</small></span><input type="checkbox" class="switch" data-setting="look.updateCheck"></label>
           <h4>Conseils</h4>
           <ul>
             <li>Réglez d'abord le <b>véhicule</b> (roue, pôles, rapport) et la <b>batterie</b> dans les réglages : vitesse, distance, autonomie et limites des modes en dépendent.</li>

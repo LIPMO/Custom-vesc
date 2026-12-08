@@ -5,6 +5,7 @@ import {
   fmt, fmtDuration, toSpeed, toDist, toTemp, toConsumption, speedUnit, distUnit, tempUnit, consumptionUnit,
 } from '../units.js';
 import { faultInfo } from '../vesc/faults.js';
+import { rideMinutesLeft, savings } from '../stats.js';
 
 /** Cases disponibles en bas de l'écran Cross (choix et ordre dans Réglages → Affichage). */
 export const TILES = {
@@ -25,6 +26,10 @@ export const TILES = {
   climb: { label: 'Dénivelé +', unit: () => 'm' },
   odo: { label: 'Odomètre', unit: (u) => distUnit(u) },
   clock: { label: 'Heure', unit: () => '' },
+  rideTime: { label: 'Roulage restant', unit: () => '' },
+  tripCost: { label: 'Coût du trajet', unit: (u, st) => st?.costs?.currency || '€' },
+  motorHours: { label: 'Heures moteur', unit: () => 'h' },
+  battRes: { label: 'Résistance batt.', unit: () => 'mΩ' },
 };
 export const MAX_TILES = 6;
 
@@ -52,7 +57,7 @@ export function initCross(app) {
     const box = $('#xStats');
     const keys = tileKeys();
     box.style.setProperty('--n', keys.length);
-    box.innerHTML = keys.map((k) => `<div data-tile="${k}"><small>${esc(TILES[k].label.toUpperCase())}</small><b><span>–</span><i>${esc(TILES[k].unit(u))}</i></b></div>`).join('');
+    box.innerHTML = keys.map((k) => `<div data-tile="${k}"><small>${esc(TILES[k].label.toUpperCase())}</small><b><span>–</span><i>${esc(TILES[k].unit(u, store.settings))}</i></b></div>`).join('');
     tiles = [...box.children].map((el) => ({ key: el.dataset.tile, el, value: el.querySelector('span') }));
     renderSlots();
   }
@@ -101,6 +106,13 @@ export function initCross(app) {
       case 'climb': return { text: fmt(s.trip.climbM || 0, 0) };
       case 'odo': return { text: fmt(toDist(store.odometerKm, u), 0) };
       case 'clock': return { text: clockText() };
+      case 'rideTime': {
+        const min = rideMinutesLeft(s.rangeKm, s.trip.avgSpeed || 18);
+        return { text: min == null ? '–' : min >= 60 ? `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')}` : `${Math.round(min)} min` };
+      }
+      case 'tripCost': return { text: fmt(savings(s.trip.km, s.trip.whNet, store.settings.costs).cost, 2) };
+      case 'motorHours': return { text: fmt(((store.data.motorS || 0) + (s.trip.movingS || 0)) / 3600, 1) };
+      case 'battRes': return { text: app.resistance?.value == null ? '–' : fmt(app.resistance.value, 0) };
       default: return { text: '–' };
     }
   }

@@ -242,7 +242,8 @@ export function initRideExtras(app, { gps }) {
     }
   }
   app.events.addEventListener('connection', (e) => {
-    if (e.detail.state === 'disconnected' && app.wasConnected) locateParking();
+    // Automatique seulement si la trace GPS est active (sinon : bouton « Je suis garé ici »)
+    if (e.detail.state === 'disconnected' && app.wasConnected && store.settings.gps.record) locateParking();
     if (e.detail.state === 'connected') app.wasConnected = true;
     renderParking();
   });

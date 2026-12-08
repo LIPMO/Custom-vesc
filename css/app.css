@@ -729,3 +729,17 @@ textarea:focus { border-color: var(--accent); }
 .fall-count { font-size: 72px; font-weight: 800; color: var(--danger); line-height: 1; margin: 10px 0; font-variant-numeric: tabular-nums; }
 .btn.big { min-height: 64px; font-size: 20px; }
 #maintAdd input { flex: 1; }
+
+/* Taille des chiffres en conduite */
+body[data-digits="large"] .x-speed b { font-size: min(52vh, 31vw); }
+body[data-digits="huge"] .x-speed b { font-size: min(60vh, 36vw); }
+body[data-digits="large"].riding .speed { font-size: clamp(60px, 30cqw, 130px); }
+body[data-digits="huge"].riding .speed { font-size: clamp(72px, 36cqw, 160px); }
+body[data-digits="large"] .x-stats b, body[data-digits="huge"] .x-stats b { font-size: 1.15em; }
+
+/* Résumé du jour */
+.today-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.today-stats div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.today-stats span { color: var(--muted); font-size: 12px; }
+.today-stats b { font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+body.riding .today-card, body.riding .park-card { display: none; }

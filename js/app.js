@@ -30,6 +30,7 @@ import { initSysteme } from './ui/systeme.js';
 import { initEnergy } from './ui/energy.js';
 import { initInsights } from './ui/insights.js';
 import { initRideExtras } from './ui/ride-extras.js';
+import { initLook } from './ui/look.js';
 import { initCharge } from './ui/charge.js';
 import { MotionTracker } from './motion.js';
 import { Voice, setNativeSpeaker } from './voice.js';
@@ -510,7 +511,10 @@ const darkQuery = window.matchMedia('(prefers-color-scheme: light)');
 function applyTheme() {
   const t = store.settings.display.theme;
   // Plein soleil : thème clair très contrasté ; auto : capteur de lumière, sinon réglage du téléphone
-  const theme = app.sunlight ? 'light' : t === 'auto' ? (app.ambientTheme || (darkQuery.matches ? 'light' : 'dark')) : t;
+  // sun : selon le lever et le coucher du soleil à la position du véhicule (look.js)
+  const theme = app.sunlight ? 'light'
+    : t === 'auto' ? (app.ambientTheme || (darkQuery.matches ? 'light' : 'dark'))
+      : t === 'sun' ? (app.sunTheme?.() || 'dark') : t;
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f2f4f9' : '#0a0e17';
   native?.barsStyle(theme);
@@ -724,6 +728,8 @@ initLive(app);
 const tripsUi = initTrips(app);
 initInsights(app, { openTrip: tripsUi.openTrip });
 initRideExtras(app, { gps });
+initLook(app, { appVersion: APP_VERSION, native });
+applyTheme();
 initTools(app);
 initSettings(app);
 initRide(app);

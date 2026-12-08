@@ -31,7 +31,7 @@
   <p>RideDash est une application pour piloter et surveiller les contrôleurs de moteur basés sur le firmware VESC (trottinettes, skates, vélos électriques). Cette page explique quelles données elle utilise. En résumé : <strong>l'application ne collecte, n'envoie et ne partage aucune donnée personnelle.</strong> Tout reste sur votre téléphone.</p>
 
   <h2>Aucun compte, aucun serveur, aucune publicité</h2>
-  <p>L'application fonctionne sans compte et sans serveur. Elle ne contient ni publicité, ni outil de mesure d'audience, ni traceur, ni service tiers d'analyse. Elle n'envoie aucune donnée sur Internet.</p>
+  <p>L'application fonctionne sans compte et sans serveur. Elle ne contient ni publicité, ni outil de mesure d'audience, ni traceur, ni service tiers d'analyse. Elle n'envoie aucune donnée sur Internet. La seule connexion qu'elle fait d'elle-même est la vérification des mises à jour (désactivable) : elle demande à GitHub le numéro de la dernière version publiée, sans rien envoyer vous concernant.</p>
 
   <h2>Données enregistrées sur l'appareil</h2>
   <p>Pour fonctionner, l'application enregistre uniquement dans la mémoire de votre téléphone :</p>
@@ -44,6 +44,9 @@
     <li>le journal des défauts du contrôleur ;</li>
     <li>l'identifiant Bluetooth du dernier contrôleur utilisé, pour vous le reproposer ;</li>
     <li>vos passages chronométrés (temps, vitesses) ;</li>
+    <li>vos tours chronométrés, l'historique de vos recharges, vos objectifs, les noms et notes de vos trajets, le journal d'entretien ;</li>
+    <li>la position où le véhicule a été garé (dernière position GPS connue à l'extinction du contrôleur), si la trace GPS est active ou si vous touchez « Noter la position du véhicule ici » ;</li>
+    <li>le numéro du contact d'urgence, si vous activez la détection de chute ;</li>
     <li>l'empreinte du code du kiosque, si vous en définissez un (le code lui-même n'est pas enregistré).</li>
   </ul>
   <p>Ces données ne quittent jamais l'appareil, sauf si vous les exportez vous-même (fichier CSV, GPX ou sauvegarde) avec le menu de partage : vous choisissez alors l'application de destination. Vous pouvez tout effacer depuis <em>Réglages → Tout réinitialiser</em> ; la désinstallation de l'application efface aussi tout.</p>
@@ -57,9 +60,10 @@
     <li><strong>Capteurs de mouvement</strong> (sans autorisation particulière) : calcul de l'inclinaison en virage et de la force G pendant la connexion au contrôleur, et détection des secousses de l'alarme si vous l'activez ; les mesures restent sur l'appareil.</li>
     <li><strong>Capteur de lumière</strong> (sans autorisation particulière) : thème automatique jour / nuit et mode plein soleil, si vous les activez ; la mesure reste sur l'appareil.</li>
     <li><strong>Touches volume et télécommandes Bluetooth</strong> : si vous activez les boutons physiques, ces touches pilotent RideDash au lieu du volume ; aucune donnée n'est enregistrée.</li>
+    <li><strong>SMS et appel (détection de chute)</strong> : si vous activez cette option et ne répondez pas au compte à rebours, l'application ouvre votre application de messages avec un texte contenant votre position, adressé à votre contact. Rien n'est envoyé tant que vous ne touchez pas Envoyer.</li>
     <li><strong>Synthèse vocale</strong> : les annonces vocales sont produites par le téléphone, sans envoi de texte ou de son.</li>
     <li><strong>Module Magisk « RideDash Système »</strong> (facultatif, téléphones rootés) : il note sur le téléphone la cause des redémarrages imprévus et le dernier message du noyau, la charge et la température de la batterie ; ces informations restent sur l'appareil et ne sont partagées que si vous utilisez le bouton « Partager le rapport ».</li>
-    <li><strong>Internet</strong> : autorisation standard des applications Android ; RideDash ne s'en sert pas pour envoyer de données.</li>
+    <li><strong>Internet</strong> : autorisation standard des applications Android ; RideDash ne s'en sert pas pour envoyer de données ; elle sert seulement à vérifier les mises à jour sur GitHub. Le lien « Itinéraire » de la position de stationnement ouvre Google Maps, seulement si vous le touchez.</li>
   </ul>
 
   <h2>Enfants</h2>

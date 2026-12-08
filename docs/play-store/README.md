@@ -93,6 +93,11 @@ COMPTEUR ET MODES DE VITESSE
 BATTERIE ET TRAJETS
 • Batterie en % (Li-ion, LiFePO4, LiPo), autonomie calculée avec votre consommation apprise trajet après trajet, alerte retour
 • Recharge détectée automatiquement : temps restant, heure de fin et annonce quand la batterie est pleine
+• Historique des recharges, cycles, coût aux 100 km, santé et résistance interne de la batterie
+• Statistiques : objectifs semaine et mois, graphiques, records personnels annoncés, bilan de fin de trajet
+• Argent et CO₂ économisés par rapport à la voiture, score éco, coût de chaque trajet
+• Chrono au tour, alerte de surchauffe anticipée, détection de chute avec SMS au contact choisi
+• Rappels d'entretien kilométriques et position où le véhicule est garé
 • Trajets enregistrés automatiquement : distance, durée, vitesses, énergie consommée et récupérée, Wh/km
 • Tracé GPS facultatif avec dénivelé, export GPX (Strava, Komoot) et CSV, odomètre et records
 

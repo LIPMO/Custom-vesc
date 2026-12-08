@@ -37,11 +37,28 @@ Plus de captures dans [`docs/photos`](docs/photos).
 - Batterie en % (Li-ion, LiFePO4, LiPo) avec compensation de la chute de tension, **autonomie** calculée avec la **consommation apprise** sur vos trajets précédents (Wh/km mis à jour à chaque trajet), et **alerte retour** quand la batterie couvre à peine le chemin déjà parcouru.
 - **Détection de la recharge et temps restant** : à l'arrêt, si la tension de la batterie monte, l'appli sait que le chargeur est branché. Elle affiche le niveau, le **temps restant** et l'heure de fin (carte sur le tableau de bord, « ⚡ 3 h 10 » sur l'écran Cross), annonce le temps à voix haute et prévient quand la charge visée (80, 90 ou 100 %) est atteinte ou quand le chargeur est débranché. Indiquez le courant du chargeur (ex. 10 A) dans Réglages → Batterie : le temps est alors exact dès la détection ; sinon il est estimé d'après la vitesse de remontée de la tension (juste au bout de 15 min environ). Le contrôleur doit rester allumé et connecté au téléphone pendant la charge.
 - Courants, rapport cyclique, températures contrôleur et moteur (avec seuils colorés).
+- **Temps de roulage restant** (« 2 h 01 ») d'après l'autonomie et votre vitesse moyenne, en case sur l'écran Cross.
+- **Alerte de surchauffe anticipée** : si la température du moteur ou du contrôleur monte vite, l'appli prévient avant d'atteindre le seuil (« 80 °C dans 3 min environ »).
+- **Annonce vocale tous les N km** (distance, batterie, autonomie), au choix.
+- **Chrono au tour** : départ au point GPS actuel, chaque passage à moins de 15 m enregistre le temps du tour, meilleur tour et historique (page Performance).
+- **Détection de chute** (facultative) : un choc violent suivi d'un arrêt ouvre un compte à rebours ; sans réponse, l'appli prépare un SMS avec votre position pour le contact choisi (il faut toucher Envoyer : Android n'autorise pas l'envoi sans vous) et propose de l'appeler.
 
 **Suivi**
 - **Trajets** enregistrés automatiquement : distance, durée, vitesses moyenne et max, énergie consommée et récupérée, Wh/km, températures max, courbes.
 - Tracé **GPS** optionnel (activable sur la page Trajets) : carte colorée selon la vitesse, **dénivelé** positif et négatif, courbe d'altitude, export **GPX** complet (altitude, heure, vitesse) pour Strava ou Komoot, export **CSV**.
 - Odomètre, totaux, record de vitesse.
+- **Statistiques** : objectifs de distance par semaine et par mois avec barres de progression, graphique par semaine ou par mois, **records personnels** (plus long trajet, vitesse, dénivelé, meilleure conso…) annoncés à voix haute quand vous en battez un, **bilan de fin de trajet** (toast et voix).
+- **Nom et note** sur chaque trajet, **score éco** (0 à 100), **coût** du trajet, **carte de tous les trajets** sur un seul écran, **export CSV de tout l'historique**.
+- **Argent et CO₂ économisés** par rapport à une voiture (consommation, prix du carburant et de l'électricité réglables), **heures moteur**.
+- **Résumé du jour** sur le tableau de bord : distance, temps en route, énergie, coût.
+
+**Batterie et recharges** (nouvelle page)
+- **Historique des recharges** (durée, % gagnés, courant moyen, coût), **cycles** équivalents, **coût aux 100 km** et total dépensé.
+- **Santé de la batterie** : capacité estimée d'après vos trajets, comparée à la capacité réglée, et **résistance interne** mesurée en roulant (chute de tension sous fort courant), utilisable pour la compensation.
+
+**Entretien** (nouvelle page)
+- Rappels kilométriques : serrage de la visserie, freins, pneus, connectiques, roulements ; badge dans le menu quand un entretien est dû, journal de ce qui a été fait.
+- **Où suis-je garé ?** : la position est notée quand le contrôleur s'éteint (si la trace GPS est active) ou d'un geste avec « Noter la position du véhicule ici », avec un lien vers la carte.
 - **Graphiques temps réel** : vitesse, puissance, courants, tension, batterie, températures, rapport cyclique, ERPM (fenêtre 30 s / 1 min / 5 min, pause).
 
 **Performance**
@@ -67,7 +84,10 @@ Plus de captures dans [`docs/photos`](docs/photos).
 
 **Autres**
 - Mode **démo** avec un contrôleur simulé, pour découvrir l'appli sans matériel.
-- km/h ou mph, °C ou °F, thème sombre, clair ou automatique.
+- km/h ou mph, °C ou °F, thème sombre, clair, automatique ou **coucher du soleil** (sombre de l'heure du coucher à celle du lever, calculées pour votre position).
+- **Couleur d'accent** au choix (turquoise, bleu, vert, orange, rouge, violet, rose, jaune), **grands chiffres**, **double tape** sur la vitesse pour passer d'un écran de conduite à l'autre.
+- **Vérification des mises à jour** : l'appli compare sa version à la dernière publiée sur GitHub et propose de télécharger l'APK.
+- Nouvelles cases pour l'écran Cross : roulage restant, coût du trajet, heures moteur, résistance batterie.
 - Sauvegarde et restauration de tout (réglages, modes, trajets) en un fichier JSON.
 
 <p>
@@ -84,6 +104,16 @@ Plus de captures dans [`docs/photos`](docs/photos).
 </p>
 <p>
   <img src="docs/photos/22-systeme.png" alt="Module Système : redémarrages imprévus et anti-plantage" width="30%">
+  <img src="docs/photos/23-trajets-stats.png" alt="Objectifs et statistiques des trajets" width="30%">
+  <img src="docs/photos/26-batterie-recharges.png" alt="Batterie et recharges" width="30%">
+</p>
+<p>
+  <img src="docs/photos/27-chrono-tour.png" alt="Chrono au tour" width="30%">
+  <img src="docs/photos/28-entretien.png" alt="Entretien" width="30%">
+  <img src="docs/photos/29-chute.png" alt="Détection de chute" width="30%">
+</p>
+<p>
+  <img src="docs/photos/31-cases-cross.png" alt="Nouvelles cases de l'écran Cross" width="70%">
 </p>
 
 ## Utiliser l'application
