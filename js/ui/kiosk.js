@@ -1,6 +1,7 @@
 // Kiosque (façon Fully Kiosk) : code d'accès, pages protégées, téléphone bloqué sur RideDash,
 // réveil au branchement, luminosité, atténuation à l'arrêt et économiseur d'écran.
 import { $, setText, toast } from './dom.js';
+import { speak, voiceSupported } from '../voice.js';
 
 export const PROTECTED_PAGES = new Set(['settings', 'kiosk']);
 const SESSION_MS = 2 * 60 * 1000; // après le code, les réglages restent ouverts 2 min
@@ -135,6 +136,14 @@ export function initKiosk(app, native) {
 
   $('#btnPinSet').addEventListener('click', setPin);
   $('#btnPinClear').addEventListener('click', clearPin);
+  $('#btnVoiceTest').addEventListener('click', () => {
+    if (!voiceSupported()) {
+      toast({ level: 'warn', title: 'Synthèse vocale indisponible', message: 'Ce navigateur ne sait pas parler.' });
+      return;
+    }
+    speak('Test des annonces vocales. Batterie 80 pour cent.', { flush: true });
+    if (!store.settings.voice.enabled) toast({ level: 'info', title: 'Annonces désactivées', message: 'Activez « Annonces vocales » pour les entendre en roulant.' });
+  });
 
   // ------------------------------------------------------------ Téléphone bloqué (natif)
   let lockTaskActive = false;
