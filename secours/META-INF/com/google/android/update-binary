@@ -1,0 +1,99 @@
+#!/sbin/sh
+# RideDash Secours (boot loop) : à flasher dans TWRP quand le téléphone redémarre en boucle.
+# - désactive tous les modules Magisk (rien n'est supprimé : ils se réactivent dans l'application Magisk) ;
+# - enregistre le dernier message du noyau (cause du plantage) dans la mémoire interne :
+#   RideDash-boot-loop-<date>.txt, à partager pour comprendre la panne.
+# Ne touche ni au système, ni aux données, ni à Magisk lui-même.
+
+umask 022
+OUTFD=$2
+R=${RIDEDASH_TEST_ROOT:-}
+
+ui_print() {
+  if [ -n "$OUTFD" ] && { printf 'ui_print %s\nui_print\n' "$1" >> "/proc/self/fd/$OUTFD"; } 2>/dev/null; then :; else echo "$1"; fi
+}
+
+ui_print " "
+ui_print "  RideDash Secours (boot loop)"
+ui_print " "
+
+if [ -z "$RIDEDASH_TEST_ROOT" ] && { pidof zygote >/dev/null 2>&1 || pidof zygote64 >/dev/null 2>&1; }; then
+  ui_print "! Ce fichier se flashe dans TWRP (Install), pas depuis"
+  ui_print "! l'application Magisk : dans Magisk, désactivez"
+  ui_print "! simplement les modules dans l'onglet Modules."
+  exit 1
+fi
+
+mount /data 2>/dev/null
+D=$(date '+%Y%m%d-%H%M%S' 2>/dev/null)
+
+# 1. Cause du dernier plantage : le noyau la laisse en mémoire (pstore), lisible depuis TWRP
+P=$R/sys/fs/pstore
+[ -d "$P" ] || { mkdir -p "$P" 2>/dev/null; mount -t pstore pstore "$P" 2>/dev/null; }
+RAPPORT=
+if ls "$P"/* >/dev/null 2>&1; then
+  for dest in "$R/data/media/0" "$R/sdcard" "$R/external_sd"; do
+    [ -d "$dest" ] && [ -w "$dest" ] || continue
+    RAPPORT=$dest/RideDash-boot-loop-$D.txt
+    {
+      echo "RideDash Secours : dernier message du noyau avant le passage dans TWRP"
+      echo "Date : $(date)"
+      for f in "$P"/*; do
+        [ -f "$f" ] || continue
+        echo; echo "===== ${f##*/} ====="
+        tail -n 300 "$f" 2>/dev/null
+      done
+    } > "$RAPPORT" 2>/dev/null && break
+    RAPPORT=
+  done
+  CAUSE=$(cat "$P"/* 2>/dev/null | grep -a -m 1 -E 'Kernel panic|Unable to handle kernel|Internal error:|BUG:|Watchdog bark|SError|Fatal exception' | sed 's/^\[[^]]*\] *//' | cut -c1-120)
+  if [ -n "$CAUSE" ]; then
+    ui_print "- Cause trouvée : plantage du noyau"
+    ui_print "  $CAUSE"
+  else
+    ui_print "- Pas de plantage du noyau dans la mémoire :"
+    ui_print "  piste batterie ou appli qui empêche Android de démarrer."
+  fi
+  [ -n "$RAPPORT" ] && ui_print "- Rapport : mémoire interne > ${RAPPORT##*/}"
+  if [ -d "$R/data/adb" ]; then
+    mkdir -p "$R/data/adb/ridedash/rapports"
+    [ -n "$RAPPORT" ] && cp "$RAPPORT" "$R/data/adb/ridedash/rapports/$D-secours.txt" 2>/dev/null
+  fi
+else
+  ui_print "- Aucune trace du noyau en mémoire (normal si le"
+  ui_print "  téléphone a été éteint ou si la batterie s'est vidée)."
+fi
+
+# 2. Modules Magisk désactivés
+if [ ! -d "$R/data/adb/modules" ]; then
+  ui_print " "
+  ui_print "! Dossier des modules Magisk introuvable :"
+  ui_print "! Magisk absent, ou TWRP n'a pas déchiffré /data"
+  ui_print "! (entrez le code du téléphone au démarrage de TWRP)."
+  ui_print "! Autre solution : démarrage en mode sans échec"
+  ui_print "! (maintenir Volume bas pendant le démarrage)."
+  exit 1
+fi
+n=0
+for m in "$R"/data/adb/modules/*/; do
+  [ -f "${m}module.prop" ] || continue
+  if [ ! -f "${m}disable" ]; then
+    touch "${m}disable" && n=$((n + 1))
+    nom=$(grep -m 1 '^name=' "${m}module.prop" | cut -d= -f2-)
+    ui_print "- Désactivé : ${nom:-$(basename "$m")}"
+  fi
+done
+# Compteur anti boot loop de RideDash remis à zéro
+rm -rf "$R/data/adb/ridedash/boucle" 2>/dev/null
+ui_print " "
+if [ "$n" -gt 0 ]; then
+  ui_print "- $n module(s) désactivé(s). Redémarrez (Reboot > System)."
+  ui_print "- Si le téléphone démarre : ouvrez Magisk > Modules et"
+  ui_print "  réactivez-les un par un pour trouver le coupable."
+  ui_print "- S'il boucle encore : ce n'est pas un module ;"
+  ui_print "  envoyez le rapport RideDash-boot-loop."
+else
+  ui_print "- Aucun module actif : la boucle ne vient pas d'un module."
+  ui_print "  Envoyez le rapport RideDash-boot-loop."
+fi
+exit 0

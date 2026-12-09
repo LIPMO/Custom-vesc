@@ -7,6 +7,7 @@ import { $, setText, toast } from './dom.js';
 /** Cause d'un redémarrage, en clair. */
 export function causeText(raison = '', detail = '') {
   const r = `${raison} ${detail}`.toLowerCase();
+  if (/bootloop|boucle/.test(r)) return 'Boucle de démarrage (Android n\'a pas fini de démarrer)';
   if (/panic|unable to handle|internal error|bug:|oops|fatal exception|serror/.test(r)) return 'Plantage du noyau (kernel panic)';
   if (/watchdog|wdog|wdt|bark|bite/.test(r)) return 'Téléphone figé, redémarré par le chien de garde';
   if (/thermal|overheat/.test(r)) return 'Surchauffe';

@@ -78,7 +78,7 @@ exit 0
   }
   const mod = path.join(dir, 'module');
   fs.mkdirSync(mod);
-  for (const f of ['service.sh', 'gardien.sh', 'commun.sh', 'uninstall.sh', 'module.prop']) fs.copyFileSync(path.join(ROOT, 'systeme', f), path.join(mod, f));
+  for (const f of ['service.sh', 'post-fs-data.sh', 'gardien.sh', 'commun.sh', 'uninstall.sh', 'module.prop']) fs.copyFileSync(path.join(ROOT, 'systeme', f), path.join(mod, f));
   // Faux /sys, /proc et /data
   const sys = path.join(dir, 'sys');
   const proc = path.join(dir, 'proc');
@@ -113,7 +113,7 @@ test('le module contient l\'application, l\'animation et la bonne version', opts
   assert.match(prop, /^versionCode=42$/m);
   // Mises à jour proposées automatiquement par l'application Magisk
   assert.match(prop, /^updateJson=https:\/\/exemple\.github\.io\/Custom-vesc\/systeme-update\.json$/m);
-  for (const f of ['gardien.sh', 'commun.sh']) assert.ok(files.includes(f), `${f} manquant`);
+  for (const f of ['gardien.sh', 'commun.sh', 'post-fs-data.sh']) assert.ok(files.includes(f), `${f} manquant`);
   assert.equal(execFileSync('unzip', ['-p', zip, 'META-INF/com/google/android/updater-script']).toString().trim(), '#MAGISK');
 });
 
@@ -259,6 +259,58 @@ test('redémarrage normal : rien n\'est ajouté à l\'historique', () => {
   assert.equal(etat.raison, 'reboot,userrequested');
 });
 
+test('boucle de démarrage : désactivé après 3 démarrages ratés, trace du noyau gardée', () => {
+  const a = fakeAndroid();
+  withApp(a);
+  const B = path.join(a.data, 'adb/ridedash/boucle');
+  const cf = path.join(a.sys, 'devices/system/cpu/cpufreq');
+  a.w(path.join(cf, 'policy0/cpuinfo_max_freq'), 1766400);
+  a.w(path.join(cf, 'policy4/cpuinfo_max_freq'), 2803200);
+  a.w(path.join(cf, 'policy4/scaling_max_freq'), 2803200);
+  a.w(path.join(cf, 'policy4/scaling_available_frequencies'), '1612800 2092800 2803200');
+  a.w(path.join(a.sys, 'fs/pstore/console-ramoops-0'), '[ 8.1] init: starting\n[ 9.2] Kernel panic - not syncing: Watchdog bark');
+  // 3 démarrages qui n'arrivent pas au bout (service.sh ne tourne jamais)
+  for (let i = 1; i <= 3; i++) {
+    assert.equal(a.run('post-fs-data.sh').status, 0);
+    assert.equal(a.r(path.join(B, 'essais')), String(i));
+    assert.ok(!fs.existsSync(path.join(a.mod, 'disable')));
+  }
+  // Processeur bridé dès le début du démarrage
+  assert.equal(a.r(path.join(cf, 'policy4/scaling_max_freq')), '2092800');
+  assert.ok(fs.readdirSync(B).some((f) => /^essai-2-console-ramoops/.test(f)));
+  // 4e essai : le module se désactive pour le démarrage suivant
+  a.run('post-fs-data.sh');
+  assert.ok(fs.existsSync(path.join(a.mod, 'disable')));
+  assert.match(a.r(path.join(a.data, 'adb/ridedash/historique')), /\|bootloop\|3 démarrages inachevés : module désactivé\. Kernel panic - not syncing: Watchdog bark/);
+  // Réactivé dans Magisk (fichier disable retiré) : on repart de zéro
+  fs.rmSync(path.join(a.mod, 'disable'));
+  a.run('post-fs-data.sh');
+  assert.equal(a.r(path.join(B, 'essais')), '1');
+});
+
+test('boucle de démarrage : Android finit par démarrer, rapport et module gardé', () => {
+  const a = fakeAndroid();
+  withApp(a);
+  const B = path.join(a.data, 'adb/ridedash/boucle');
+  a.w(path.join(a.sys, 'fs/pstore/console-ramoops-0'), '[ 5.0] Unable to handle kernel NULL pointer dereference');
+  for (let i = 0; i < 4; i++) a.run('post-fs-data.sh');
+  assert.ok(fs.existsSync(path.join(a.mod, 'disable')));
+  // Le 4e démarrage arrive au bout : compteur remis à zéro, module pas désactivé
+  assert.equal(a.run('service.sh').status, 0);
+  assert.equal(a.r(path.join(B, 'essais')), '0');
+  assert.ok(!fs.existsSync(path.join(a.mod, 'disable')));
+  assert.ok(!fs.readdirSync(B).some((f) => f.startsWith('essai-')));
+  const rapports = fs.readdirSync(path.join(a.data, 'adb/ridedash/rapports'));
+  assert.ok(rapports.some((f) => f.endsWith('-boucle.txt')));
+  assert.equal(a.run('gardien.sh', '--une-fois').status, 0);
+  const etat = JSON.parse(a.r(path.join(a.appDir, 'etat.json')));
+  assert.ok(etat.redemarrages.some((r) => r.raison === 'bootloop' && /3 démarrage\(s\) inachevé\(s\)/.test(r.detail)));
+  // Démarrage normal ensuite : rien de nouveau
+  a.run('post-fs-data.sh');
+  a.run('service.sh');
+  assert.equal(a.r(path.join(B, 'essais')), '0');
+});
+
 test('gardien : charge limitée à 80 %, reprise à 75 %, coupure à chaud', () => {
   const a = fakeAndroid();
   withApp(a);
@@ -336,4 +388,36 @@ test('désinstallation : charge et processeur remis, historique effacé', async 
   for (let i = 0; i < 50 && !a.calls().some((c) => c.startsWith('dumpsys')); i++) await new Promise((res) => setTimeout(res, 100));
   assert.equal(a.r(path.join(bat, 'battery_charging_enabled')), '1');
   assert.ok(!fs.existsSync(path.join(a.data, 'adb/ridedash')));
+});
+
+test('zip de secours TWRP : modules désactivés et cause du plantage enregistrée', opts, () => {
+  const zip = path.join(tmp, 'ridedash-secours.zip');
+  execFileSync('sh', [path.join(ROOT, 'scripts', 'build-secours.sh'), zip]);
+  assert.ok(unzipList(zip).includes('META-INF/com/google/android/update-binary'));
+  const root = fs.mkdtempSync(path.join(tmp, 'secours-'));
+  const w = (p, v) => { fs.mkdirSync(path.dirname(path.join(root, p)), { recursive: true }); fs.writeFileSync(path.join(root, p), v); };
+  w('data/adb/modules/ridedash_systeme/module.prop', 'id=ridedash_systeme\nname=RideDash Système\n');
+  w('data/adb/modules/autre/module.prop', 'id=autre\nname=Autre module\n');
+  w('data/adb/modules/deja/module.prop', 'id=deja\nname=Déjà coupé\n');
+  w('data/adb/modules/deja/disable', '');
+  w('data/adb/ridedash/boucle/essais', '3\n');
+  w('sys/fs/pstore/console-ramoops-0', '[ 3.2] Kernel panic - not syncing: Watchdog bark! Now = 12.3\n');
+  fs.mkdirSync(path.join(root, 'data/media/0'), { recursive: true });
+  execFileSync('unzip', ['-o', '-q', zip, '-d', path.join(root, 'z')]);
+  const screen = path.join(root, 'ecran.txt');
+  const fd = fs.openSync(screen, 'w');
+  const r = spawnSync('sh', [path.join(root, 'z/META-INF/com/google/android/update-binary'), '3', '3', zip], {
+    env: { ...process.env, RIDEDASH_TEST_ROOT: root }, stdio: ['ignore', 'pipe', 'pipe', fd],
+  });
+  fs.closeSync(fd);
+  const out = fs.readFileSync(screen, 'utf8') + r.stdout + r.stderr;
+  assert.equal(r.status, 0, out);
+  for (const m of ['ridedash_systeme', 'autre']) assert.ok(fs.existsSync(path.join(root, 'data/adb/modules', m, 'disable')), m);
+  assert.match(out, /2 module\(s\) désactivé\(s\)/);
+  assert.match(out, /Kernel panic - not syncing: Watchdog bark/);
+  const rap = fs.readdirSync(path.join(root, 'data/media/0')).filter((f) => f.startsWith('RideDash-boot-loop-'));
+  assert.equal(rap.length, 1);
+  assert.match(fs.readFileSync(path.join(root, 'data/media/0', rap[0]), 'utf8'), /Watchdog bark/);
+  assert.ok(!fs.existsSync(path.join(root, 'data/adb/ridedash/boucle')));
+  assert.equal(fs.readdirSync(path.join(root, 'data/adb/ridedash/rapports')).length, 1);
 });

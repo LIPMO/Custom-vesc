@@ -13,7 +13,7 @@ esac
 [ "$API" -lt 24 ] && abort "! Android 7.0 ou plus récent est nécessaire."
 
 set_perm_recursive "$MODPATH" 0 0 0755 0644
-for f in service.sh gardien.sh commun.sh uninstall.sh; do set_perm "$MODPATH/$f" 0 0 0755; done
+for f in service.sh post-fs-data.sh gardien.sh commun.sh uninstall.sh; do set_perm "$MODPATH/$f" 0 0 0755; done
 
 ui_print "- RideDash installé comme application système"
 ui_print "- Animation de démarrage RideDash"
@@ -22,4 +22,6 @@ ui_print "  d'accueil, Bluetooth autorisé, écran allumé en charge."
 ui_print "- Anti-plantage : cause de chaque redémarrage notée,"
 ui_print "  RideDash relancé s'il se ferme, charge limitée à 80 %"
 ui_print "  et coupée si la batterie chauffe, processeur bridé."
+ui_print "- Anti boot loop : après 3 démarrages ratés de suite,"
+ui_print "  le module se désactive tout seul (réactivable dans Magisk)."
 ui_print "  Réglable dans RideDash > Kiosque et écran > Système."

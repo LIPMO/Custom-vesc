@@ -33,6 +33,37 @@ esac
 NOW=$(date +%s)
 echo "$NOW" > "$MEM/demarrage"
 echo "${RAISON:-$RAISON_BOOT}" > "$MEM/raison"
+
+# Boucle de démarrage : post-fs-data.sh compte les démarrages commencés ; Android est démarré,
+# donc les précédents (s'il y en a) n'étaient pas arrivés au bout.
+B=$MEM/boucle
+e=$(lire "$B/essais")
+case "$e" in ''|*[!0-9]*) e=0 ;; esac
+if [ "$e" -gt 1 ]; then
+  rates=$((e - 1))
+  r=$MEM/rapports/$(date '+%Y%m%d-%H%M%S')-boucle.txt
+  {
+    echo "RideDash Système : boucle de démarrage"
+    echo "Date : $(date)"
+    echo "$rates démarrage(s) inachevé(s) avant celui-ci"
+    echo "Appareil : $(getprop ro.product.model) ($(getprop ro.product.device)), Android $(getprop ro.build.version.release) $(getprop ro.lineage.version)"
+    for f in "$B"/essai-*.txt; do
+      [ -f "$f" ] || continue
+      echo; echo "===== ${f##*/} ====="
+      cat "$f"
+    done
+  } > "$r" 2>/dev/null
+  d=$(cat "$B"/essai-*.txt 2>/dev/null | grep -a -m 1 -E 'Kernel panic|Unable to handle kernel|Internal error:|BUG:|watchdog|Watchdog bark|SError|Fatal exception' | sed 's/^\[[^]]*\] *//')
+  echo "$NOW|bootloop|$(esc "$rates démarrage(s) inachevé(s) avant celui-ci. $d")" >> "$MEM/historique"
+  log "boucle de démarrage : $rates démarrage(s) inachevé(s) (rapport $r)"
+fi
+echo 0 > "$B/essais" 2>/dev/null
+rm -f "$B"/essai-*.txt
+# Désactivé par post-fs-data.sh pendant ce démarrage, mais Android a fini par démarrer : on garde le module
+if [ -f "$B/desactive" ]; then
+  rm -f "$MODDIR/disable" "$B/desactive"
+  log "démarrage réussi : le module reste actif"
+fi
 if [ "$INATTENDU" = 1 ]; then
   echo "$NOW|$(esc "${RAISON:-$RAISON_BOOT}")|$DETAIL" >> "$MEM/historique"
   tail -n 10 "$MEM/historique" > "$MEM/historique.tmp" && mv "$MEM/historique.tmp" "$MEM/historique"
@@ -49,11 +80,14 @@ if [ "$INATTENDU" = 1 ]; then
       tail -n 150 "$f" 2>/dev/null
     done
   } > "$r" 2>/dev/null
-  ls -1t "$MEM/rapports"/*.txt 2>/dev/null | tail -n +11 | while read -r old; do rm -f "$old"; done
   log "redémarrage imprévu : ${RAISON:-$RAISON_BOOT} $DETAIL (rapport $r)"
 else
   log "démarrage normal (${RAISON:-$RAISON_BOOT})"
 fi
+
+tail -n 10 "$MEM/historique" > "$MEM/historique.tmp" 2>/dev/null && mv "$MEM/historique.tmp" "$MEM/historique"
+ls -1t "$MEM/rapports"/*.txt 2>/dev/null | tail -n +11 | while read -r old; do rm -f "$old"; done
+[ -s "$MEM/historique" ] || rm -f "$MEM/historique"
 
 # Plantage du noyau : redémarrer tout seul après 5 s au lieu de rester figé sur un écran noir
 p=$(lire "$PROC/sys/kernel/panic")

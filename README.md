@@ -137,7 +137,7 @@ L'APK est compilé par **GitHub Actions** à chaque envoi sur la branche par dé
 
 ### Téléphone dédié (Zenfone 5Z, TWRP, Magisk)
 
-Pour un vieux téléphone fixé en permanence sur le véhicule : dans l'APK, **Plus → Kiosque et écran** fait de RideDash l'écran d'accueil (connexion automatique, orientation fixe) et un vrai kiosque : code d'accès, téléphone bloqué sur l'appli, écran allumé au branchement, luminosité, économiseur, alarme antivol et annonces vocales. Sur un téléphone rooté (par exemple un **Asus Zenfone 5Z** avec TWRP), le module Magisk **RideDash Système** va plus loin : application système, animation de démarrage RideDash, autorisations accordées d'office, pas de mise en veille par l'économiseur de batterie, et **anti-plantage** (cause de chaque redémarrage notée et affichée dans l'appli, redémarrage automatique après un plantage du noyau, RideDash relancé s'il se ferme, charge limitée à 80 % et coupée à chaud, mode stabilité du processeur). Compatible Android d'origine et LineageOS.
+Pour un vieux téléphone fixé en permanence sur le véhicule : dans l'APK, **Plus → Kiosque et écran** fait de RideDash l'écran d'accueil (connexion automatique, orientation fixe) et un vrai kiosque : code d'accès, téléphone bloqué sur l'appli, écran allumé au branchement, luminosité, économiseur, alarme antivol et annonces vocales. Sur un téléphone rooté (par exemple un **Asus Zenfone 5Z** avec TWRP), le module Magisk **RideDash Système** va plus loin : application système, animation de démarrage RideDash, autorisations accordées d'office, pas de mise en veille par l'économiseur de batterie, et **anti-plantage** (cause de chaque redémarrage notée et affichée dans l'appli, redémarrage automatique après un plantage du noyau, RideDash relancé s'il se ferme, charge limitée à 80 % et coupée à chaud, mode stabilité du processeur, **anti boot loop** : le module se désactive tout seul après 3 démarrages ratés). Compatible Android d'origine et LineageOS. Téléphone en boot loop : flashez [ridedash-secours.zip](https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash-secours.zip) dans TWRP (désactive les modules Magisk et enregistre la cause du plantage), voir le [guide](docs/systeme-zenfone-5z.md#en-cas-de-problème).
 
 📦 **[Télécharger ridedash-systeme.zip](https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash-systeme.zip)** · guide pas à pas : [`docs/systeme-zenfone-5z.md`](docs/systeme-zenfone-5z.md)
 
@@ -235,7 +235,9 @@ js/
 native/entry.js         pont vers les modules natifs (Bluetooth, partage, écran allumé…)
 scripts/build-www.mjs   prépare www/ (appli + pont natif) pour l'APK
 scripts/build-systeme.sh  assemble le module Magisk RideDash Système
+scripts/build-secours.sh  assemble le zip de secours TWRP (boot loop)
 systeme/                module Magisk (scripts, animation de démarrage)
+secours/                zip de secours TWRP en cas de boot loop
 capacitor.config.json   configuration de l'appli Android
 android/                projet Android (Gradle)
 tests/                  tests du protocole, de la logique, du Bluetooth natif et du module (node --test)

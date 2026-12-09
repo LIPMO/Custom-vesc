@@ -85,6 +85,7 @@ jobs:
           owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')
           sh scripts/build-systeme.sh ridedash.apk "$VERSION_NAME" "$VERSION_CODE" ridedash-systeme.zip \
             "https://$owner.github.io/${GITHUB_REPOSITORY#*/}/systeme-update.json"
+          sh scripts/build-secours.sh ridedash-secours.zip
       - uses: actions/upload-artifact@v4
         with:
           name: custom-vesc-apk
@@ -92,6 +93,7 @@ jobs:
             ridedash.apk
             ridedash.aab
             ridedash-systeme.zip
+            ridedash-secours.zip
           if-no-files-found: error
 
   deploy:
@@ -120,6 +122,7 @@ jobs:
           cp apk/ridedash.apk _site/ridedash.apk
           # Module Magisk + fichier de mise à jour : l'application Magisk propose toute seule la nouvelle version
           cp apk/ridedash-systeme.zip _site/ridedash-systeme.zip
+          cp apk/ridedash-secours.zip _site/ridedash-secours.zip
           base="https://$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z').github.io/${GITHUB_REPOSITORY#*/}"
           printf '{\n  "version": "v1.0.%s",\n  "versionCode": %s,\n  "zipUrl": "%s/ridedash-systeme.zip",\n  "changelog": "%s/systeme-changelog.md"\n}\n' \
             "${{ github.run_number }}" "${{ github.run_number }}" "$base" "$base" > _site/systeme-update.json
@@ -144,7 +147,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v1.0.${{ github.run_number }}
         run: |
-          gh release create "$TAG" apk/ridedash.apk apk/ridedash.aab apk/ridedash-systeme.zip \
+          gh release create "$TAG" apk/ridedash.apk apk/ridedash.aab apk/ridedash-systeme.zip apk/ridedash-secours.zip \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "RideDash $TAG" \
@@ -157,4 +160,6 @@ jobs:
 
           **ridedash.aab** : le même programme au format Android App Bundle, à envoyer dans la Google Play Console (voir docs/play-store).
 
-          **ridedash-systeme.zip** : module Magisk « RideDash Système » pour transformer un téléphone rooté (ex. Asus Zenfone 5Z avec TWRP) en tableau de bord dédié : RideDash en application système et écran d'accueil, animation de démarrage, Bluetooth autorisé. À flasher dans TWRP ou à installer depuis l'application Magisk. Guide : https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/docs/systeme-zenfone-5z.md"
+          **ridedash-systeme.zip** : module Magisk « RideDash Système » pour transformer un téléphone rooté (ex. Asus Zenfone 5Z avec TWRP) en tableau de bord dédié : RideDash en application système et écran d'accueil, animation de démarrage, Bluetooth autorisé. À flasher dans TWRP ou à installer depuis l'application Magisk. Guide : https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/docs/systeme-zenfone-5z.md
+
+          **ridedash-secours.zip** : en cas de boot loop (le téléphone redémarre en boucle), à flasher dans TWRP. Désactive tous les modules Magisk et enregistre la cause du plantage dans la mémoire interne (RideDash-boot-loop-….txt)."

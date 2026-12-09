@@ -34,8 +34,8 @@ cp "$WORK/system/media/bootanimation.zip" "$WORK/system/product/media/bootanimat
 sed -i "s/^version=.*/version=v$VERSION/; s/^versionCode=.*/versionCode=$CODE/" "$WORK/module.prop"
 [ -n "$UPDATE_JSON" ] && echo "updateJson=$UPDATE_JSON" >> "$WORK/module.prop"
 
-chmod 0755 "$WORK/META-INF/com/google/android/update-binary" "$WORK/service.sh" "$WORK/uninstall.sh" "$WORK/gardien.sh" "$WORK/commun.sh"
+chmod 0755 "$WORK/META-INF/com/google/android/update-binary" "$WORK/service.sh" "$WORK/uninstall.sh" "$WORK/gardien.sh" "$WORK/commun.sh" "$WORK/post-fs-data.sh"
 rm -f "$OUT"
 # (l'archive interne bootanimation.zip reste non compressée une fois extraite)
-(cd "$WORK" && zip -r -9 -X -q "$OUT" META-INF module.prop customize.sh service.sh gardien.sh commun.sh uninstall.sh system)
+(cd "$WORK" && zip -r -9 -X -q "$OUT" META-INF module.prop customize.sh service.sh post-fs-data.sh gardien.sh commun.sh uninstall.sh system)
 echo "$OUT ($(($(wc -c < "$OUT") / 1024)) Ko)"

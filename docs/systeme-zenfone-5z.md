@@ -21,7 +21,8 @@
 | ♻️ **Redémarrage automatique** | Après un plantage du noyau, le téléphone redémarre tout seul en 5 s au lieu de rester figé sur un écran noir. Le trajet en cours est repris. |
 | 🔁 **RideDash relancé** | S'il se ferme ou plante, il est rouvert dans les 30 secondes (au plus 5 fois en 10 minutes). |
 | 🔋 **Batterie protégée** | Charge limitée à 80 % (reprise à 75 %) et coupée au-dessus de 45 °C : un téléphone branché en permanence sur un véhicule garde sa batterie à 100 % et au chaud, elle gonfle et provoque des redémarrages. |
-| 🧊 **Mode stabilité** | Gros cœurs du processeur limités à 75 % de leur vitesse : moins de chaleur et de pics de courant. RideDash n'en a pas besoin pour rester fluide. |
+| 🧊 **Mode stabilité** | Gros cœurs du processeur limités à 75 % de leur vitesse, **dès le début du démarrage** : moins de chaleur et de pics de courant. RideDash n'en a pas besoin pour rester fluide. |
+| 🛟 **Anti boot loop** | Si Android n'arrive pas au bout du démarrage 3 fois de suite, le module se désactive tout seul : le téléphone redémarre comme avant le module. La trace du noyau de chaque essai raté est gardée et affichée dans l'écran Système. Réactivation dans Magisk → Modules. |
 
 Tous ces réglages se changent dans **RideDash → Plus → Kiosque et écran → Système**, qui affiche aussi l'état du module (batterie, température, processeur, plantages).
 
@@ -31,8 +32,9 @@ Ce téléphone a souvent des redémarrages imprévus, même sous Android d'origi
 
 1. **Batterie fatiguée ou gonflée** : quand le processeur accélère, la tension s'effondre et le téléphone redémarre (souvent sans message, ou « watchdog »). Vérifiez que l'arrière n'est pas bombé. Le **mode stabilité** et la **limite de charge** réduisent nettement ce problème ; une batterie neuve le règle.
 2. **Chaleur** : téléphone en plein soleil, en charge, derrière une vitre. La coupure de charge à 45 °C aide ; évitez le soleil direct.
-3. **Logiciel** : un noyau ou une version de LineageOS instable. Le rapport de plantage (Système → Partager le dernier rapport) montre la fonction du noyau en cause : joignez-le à un signalement de bogue LineageOS si la même ligne revient à chaque fois.
-4. **Mémoire de stockage abîmée** (plus rare) : plantages aléatoires avec des messages « mmc », « ufs » ou « I/O error » dans le rapport.
+3. **Gestes écran éteint (LineageOS)** : sur le fil XDA de LineageOS pour le 5Z, le développeur relie les kernel panics au « double tap pour réveiller » puis aux **gestes écran éteint** (dessiner une lettre…), retirés dans LineageOS 22. Désactivez *Toucher pour réveiller* et les gestes écran éteint, et passez à LineageOS 22 si vous êtes sur une version plus ancienne.
+4. **Logiciel** : un noyau ou une version de LineageOS instable. Le rapport de plantage (Système → Partager le dernier rapport) montre la fonction du noyau en cause : joignez-le à un signalement de bogue LineageOS si la même ligne revient à chaque fois.
+5. **Mémoire de stockage abîmée** (plus rare) : plantages aléatoires avec des messages « mmc », « ufs » ou « I/O error » dans le rapport.
 
 Sous LineageOS, **Paramètres → Batterie → Contrôle de la charge** fait la même chose que la limite de charge du module si votre version le propose : activez l'un ou l'autre, pas les deux.
 
@@ -133,11 +135,15 @@ et **Reboot System** : Magisk retire le module proprement au démarrage. (Suppri
 
 ## En cas de problème
 
-**Le téléphone ne démarre plus (boucle de démarrage)**
-1. Maintenez **Marche/Arrêt** jusqu'à l'extinction, puis entrez dans TWRP (étape 0, point 1).
-2. **Advanced → Terminal** : `touch /data/adb/modules/ridedash_systeme/disable` → **Reboot System**. Le module est désactivé.
-3. Magisk désactive aussi tous les modules si vous démarrez Android en **mode sans échec**.
-4. En dernier recours : **Restore** de la sauvegarde de l'étape 0.
+**Le téléphone ne démarre plus (boot loop)**
+
+Le module se désactive déjà tout seul après 3 démarrages ratés. Si la boucle continue, ce n'est probablement pas lui. Dans l'ordre :
+
+1. **Mode sans échec** (le plus simple, sans PC ni TWRP) : téléphone éteint, allumez-le et **maintenez Volume bas** dès que le logo apparaît, jusqu'à la fin du démarrage. Magisk désactive alors **tous** les modules. Une fois démarré, redémarrez normalement, ouvrez **Magisk → Modules** et réactivez-les un par un pour trouver le coupable.
+2. **Zip de secours dans TWRP** : téléchargez [ridedash-secours.zip](https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash-secours.zip), copiez-le sur le téléphone (ou `adb push`), puis **TWRP → Install**. Il désactive tous les modules Magisk (rien n'est supprimé) et enregistre la **cause du plantage** dans la mémoire interne : `RideDash-boot-loop-<date>.txt`. C'est le seul moyen de connaître la cause si Android ne démarre jamais.
+3. **Avec un PC** (débogage USB déjà autorisé) : `adb wait-for-device shell magisk --remove-modules` pendant le démarrage supprime tous les modules et redémarre.
+4. **Batterie** : si la boucle s'arrête quand le téléphone est **branché** et reprend dès qu'il est débranché, c'est la batterie (cas très fréquent sur les 5Z). Laissez-le démarrer sur le chargeur et prévoyez une batterie neuve ; si l'arrière est bombé, ne le chargez plus.
+5. Toujours en boucle avec tous les modules coupés : **Restore** de la sauvegarde de l'étape 0 dans TWRP, ou réinstallation de la ROM.
 
 **RideDash ne devient pas l'écran d'accueil** : choisissez-le dans RideDash → Plus → Kiosque et écran → Choisir l'écran d'accueil.
 
@@ -161,6 +167,7 @@ service.sh                          à chaque démarrage : cause du redémarrage
                                     Bluetooth, batterie ; au premier : écran d'accueil, écran en charge
 gardien.sh                          toutes les 30 s : relance de RideDash, limite de charge,
                                     mode stabilité, état envoyé à l'appli
+post-fs-data.sh                     tout début du démarrage : anti boot loop, mode stabilité
 commun.sh                           fonctions partagées (batterie, processeur)
 uninstall.sh                        à la suppression : remet l'ancien réglage d'écran
 system/app/RideDash/RideDash.apk    l'application (ajoutée à la compilation)
