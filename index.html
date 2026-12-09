@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RideDash</title>
+  <meta name="description" content="Tableau de bord, modes de vitesse, trajets et diagnostic pour contrôleurs VESC, en Bluetooth ou USB.">
+  <meta name="theme-color" content="#0a0e17">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+      <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.9 19a9 9 0 1 1 14.2 0"/><path d="m12 13 4-5"/><circle cx="12" cy="13" r="1.5"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-7"/></symbol>
+      <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol>
+      <symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></symbol>
+      <symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 2v16"/><path d="m9 5 3-3 3 3"/><circle cx="12" cy="20" r="2"/><path d="M12 14 7 11V8M12 12l5-3V7"/><rect x="15.5" y="5" width="3" height="2.5"/><circle cx="7" cy="7" r="1.3"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+      <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></symbol>
+      <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+      <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+      <symbol id="i-temp" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h0"/></symbol>
+      <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+      <symbol id="i-motor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 4v5.5M12 14.5V20M4 12h5.5M14.5 12H20"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h0"/></symbol>
+      <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 20h16"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h14V9.5"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.6"/><path d="M20 3v5.6h-5.6"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+      <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+      <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/></symbol>
+      <symbol id="i-kiosk" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 6h4"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+      <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></symbol>
+      <symbol id="i-remote" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.6"/><path d="M12 11.5v5M9.5 14h5"/></symbol>
+      <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M9 2h6M19 6l-1.5 1.5"/></symbol>
+      <symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 0 1 10 0v6"/><path d="M5 21h14v-3H5zM12 2v2M4.2 5.2l1.4 1.4M19.8 5.2l-1.4 1.4"/></symbol>
+      <symbol id="i-voice" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+    </defs>
+  </svg>
+
+  <div id="app">
+    <header class="topbar">
+      <button class="icon-btn" id="btnBack" hidden aria-label="Retour"><svg><use href="#i-back"/></svg></button>
+      <div class="brand" id="brand">
+        <span class="brand-mark"><svg><use href="#i-bolt"/></svg></span>
+        <h1 id="pageTitle">RideDash</h1>
+      </div>
+      <button class="icon-btn" id="btnLockTop" aria-label="Verrouiller" title="Verrouiller / déverrouiller"><svg><use href="#i-unlock"/></svg></button>
+      <button class="conn-pill" id="connPill" data-state="disconnected">
+        <span class="dot"></span><span class="label">Connecter</span>
+      </button>
+    </header>
+
+    <div class="banner danger" id="faultBanner" hidden>
+      <svg><use href="#i-alert"/></svg><div><strong id="faultTitle"></strong><span id="faultHelp"></span></div>
+    </div>
+    <div class="banner warn" id="staleBanner" hidden>
+      <svg><use href="#i-alert"/></svg><div><strong>Pas de réponse du contrôleur</strong><span>La liaison est établie mais le VESC ne répond plus.</span></div>
+    </div>
+    <div class="banner info" id="reconnectBanner" hidden>
+      <span class="spinner"></span><div><strong>Reconnexion…</strong><span>Liaison Bluetooth perdue, nouvelle tentative en cours.</span></div>
+    </div>
+
+    <main id="main">
+      <!-- ============================================ TABLEAU DE BORD -->
+      <section class="page" data-page="dashboard" data-title="RideDash">
+        <!-- Écran du mode conduite « Cross » / « Minimal » (plein écran) -->
+        <div class="cross" id="cross">
+          <div class="x-top">
+            <button class="x-arrow" id="xPrev" aria-label="Mode précédent">‹</button>
+            <div class="x-mode"><small>MODE</small><b id="xMode">Normal</b></div>
+            <button class="x-arrow" id="xNext" aria-label="Mode suivant">›</button>
+            <div class="x-clock" id="xClock">--:--</div>
+            <div class="x-batt"><span class="x-batt-icon" id="xBattIcon"><i></i><i></i><i></i><i></i><i></i></span><b id="xBatt">–</b><small>%</small><small class="x-chg" id="xChg" hidden>⚡</small></div>
+            <button class="x-icon" id="xLock" aria-label="Verrouiller"><svg><use href="#i-lock"/></svg></button>
+            <button class="x-icon" id="xExit" aria-label="Quitter le mode conduite"><svg><use href="#i-shrink"/></svg></button>
+          </div>
+          <div class="x-bar"><div class="x-seg" id="xSeg"></div></div>
+          <div class="x-main">
+            <div class="x-speed" id="xSpeedBox"><b id="xSpeed">0</b><span class="u-speed">km/h</span></div>
+            <div class="x-side">
+              <div class="x-kw"><b id="xKw">0,0</b><small>kW</small></div>
+              <div class="x-level"><small>PUISSANCE</small><b id="xLevel">100 %</b></div>
+              <div class="x-btns">
+                <button id="xDown" aria-label="Moins de puissance">−</button>
+                <button id="xUp" aria-label="Plus de puissance">+</button>
+                <button id="xUnl" class="x-unl" aria-label="Illimité">∞</button>
+              </div>
+              <div class="x-regen"><small>FREIN RÉGÉN.</small><b id="xRegen">100 %</b></div>
+            </div>
+          </div>
+          <div class="x-stats" id="xStats"></div>
+          <button class="x-status" id="xStatus" hidden></button>
+        </div>
+
+        <div class="card charge-card" id="chargeCard" hidden>
+          <div class="charge-head"><span class="charge-icon"><svg><use href="#i-bolt"/></svg></span><b>En charge</b><span class="charge-pct" id="chgPct">…</span></div>
+          <div class="charge-bar"><i id="chgBar"></i><b id="chgTargetMark" hidden></b></div>
+          <div class="charge-info"><span id="chgLeft">Calcul du temps restant…</span><span id="chgEta"></span></div>
+          <small class="muted" id="chgRate"></small>
+        </div>
+
+        <div class="card park-card" id="parkCard" hidden>
+          <div class="park-row"><span class="li-icon"><svg><use href="#i-pin"/></svg></span><div class="grow"><b>Véhicule garé ici</b><small class="muted park-when"></small></div>
+          <a class="btn small park-go" target="_blank" rel="noopener">Itinéraire</a></div>
+        </div>
+        <div class="card connect-cta" id="connectCta">
+          <div>
+            <h2>Aucun contrôleur connecté</h2>
+            <p>Connectez votre VESC en Bluetooth<span class="web-only"> ou en USB</span>, ou essayez le mode démo.</p>
+          </div>
+          <button class="btn primary" data-action="connect"><svg><use href="#i-bt"/></svg>Se connecter</button>
+        </div>
+
+        <div class="gauge-wrap">
+          <svg id="gauge" viewBox="0 0 300 262" aria-hidden="true"></svg>
+          <div class="gauge-center">
+            <div class="speed" id="dSpeed">0</div>
+            <div class="speed-unit u-speed" id="dSpeedUnit">km/h</div>
+            <div class="power-readout"><span id="dPower">0</span> W</div>
+          </div>
+          <div class="mode-badge" id="dModeBadge">Normal</div>
+          <button class="icon-btn riding-exit" id="btnRidingExit" aria-label="Quitter le mode conduite"><svg><use href="#i-shrink"/></svg></button>
+        </div>
+
+        <div class="mode-chips" id="modeChips" role="radiogroup" aria-label="Mode de conduite"></div>
+
+        <div class="card ride-card" id="rideCard">
+          <div class="ride-row">
+            <span class="ride-label"><svg><use href="#i-bolt"/></svg>Puissance</span>
+            <button class="ride-step" data-ride="power" data-step="-10" aria-label="Moins de puissance">−</button>
+            <input type="range" min="10" max="100" step="5" id="ridePower" aria-label="Puissance">
+            <button class="ride-step" data-ride="power" data-step="10" aria-label="Plus de puissance">+</button>
+            <b class="ride-val" id="ridePowerVal">100 %</b>
+          </div>
+          <div class="ride-row">
+            <span class="ride-label"><svg><use href="#i-refresh"/></svg>Frein régén.</span>
+            <button class="ride-step" data-ride="regen" data-step="-10" aria-label="Moins de frein">−</button>
+            <input type="range" min="0" max="100" step="10" id="rideRegen" aria-label="Frein régénératif">
+            <button class="ride-step" data-ride="regen" data-step="10" aria-label="Plus de frein">+</button>
+            <b class="ride-val" id="rideRegenVal">100 %</b>
+          </div>
+          <button class="btn block unlimited-btn" id="btnUnlimited"><span class="inf">∞</span><span id="unlimitedLabel">Illimité</span></button>
+        </div>
+
+        <div class="card battery-card">
+          <div class="battery-head">
+            <div class="battery-pct"><svg><use href="#i-battery"/></svg><span id="dBatt">–</span><small>%</small></div>
+            <div class="battery-meta">
+              <span><b id="dVolt">–</b> V</span>
+              <span>Autonomie <b id="dRange">–</b> <span class="u-dist">km</span></span>
+            </div>
+          </div>
+          <div class="battery-bar"><div id="dBattBar"></div></div>
+        </div>
+
+        <div class="tiles">
+          <div class="tile"><span class="tile-label">Courant mot.</span><span class="tile-value"><b id="dCurMotor">–</b><small>A</small></span></div>
+          <div class="tile"><span class="tile-label">Courant batt.</span><span class="tile-value"><b id="dCurIn">–</b><small>A</small></span></div>
+          <div class="tile"><span class="tile-label">Rapport cycl.</span><span class="tile-value"><b id="dDuty">–</b><small>%</small></span></div>
+          <div class="tile temp" id="tileFet"><span class="tile-label">Temp. contr.</span><span class="tile-value"><b id="dTempFet">–</b><small class="u-temp">°C</small></span><span class="tile-bar"><i id="dTempFetBar"></i></span></div>
+          <div class="tile temp" id="tileMotor"><span class="tile-label">Temp. moteur</span><span class="tile-value"><b id="dTempMotor">–</b><small class="u-temp">°C</small></span><span class="tile-bar"><i id="dTempMotorBar"></i></span></div>
+          <div class="tile"><span class="tile-label">Conso.</span><span class="tile-value"><b id="dCons">–</b><small class="u-cons">Wh/km</small></span></div>
+        </div>
+
+        <div class="card trip-strip">
+          <div><span>Trajet</span><b><span id="dTripDist">0,0</span> <small class="u-dist">km</small></b></div>
+          <div><span>Durée</span><b id="dTripTime">0:00</b></div>
+          <div><span>Moyenne</span><b><span id="dTripAvg">–</span> <small class="u-speed">km/h</small></b></div>
+          <div><span>Max</span><b><span id="dTripMax">0</span> <small class="u-speed">km/h</small></b></div>
+          <div><span>Énergie</span><b><span id="dTripWh">0</span> <small>Wh</small></b></div>
+          <div><span>Odomètre</span><b><span id="dOdo">0</span> <small class="u-dist">km</small></b></div>
+        </div>
+
+        <div class="dash-actions">
+          <button class="btn" id="btnRiding"><svg><use href="#i-expand"/></svg>Mode conduite</button>
+          <button class="btn" id="btnLockDash"><svg><use href="#i-lock"/></svg><span>Verrouiller</span></button>
+          <button class="btn" id="btnNewTrip"><svg><use href="#i-flag"/></svg>Nouveau trajet</button>
+        </div>
+        <div class="card today-card" id="todayCard" hidden>
+          <h3>Aujourd'hui</h3>
+          <div class="today-stats" id="todayStats"></div>
+        </div>
+      </section>
+
+      <!-- ============================================ MODES -->
+      <section class="page" data-page="modes" data-title="Modes de conduite">
+        <p class="lead">Touchez un mode pour l'activer. Il s'applique tout de suite au contrôleur, même en roulant.</p>
+        <div class="mode-list" id="modeList"></div>
+        <button class="btn block dashed" id="btnAddMode"><svg><use href="#i-plus"/></svg>Nouveau mode</button>
+
+        <div class="card">
+          <h3>Verrouillage</h3>
+          <p class="muted">Coupe l'accélération (le frein reste actif). Pratique pour laisser le véhicule garé quelques minutes.</p>
+          <button class="btn block" id="btnLockModes"><svg><use href="#i-lock"/></svg><span>Verrouiller</span></button>
+        </div>
+
+        <div class="card form">
+          <h3>Options d'application</h3>
+          <label class="switch-row">
+            <span><b>Mémoriser dans le contrôleur</b><small>Le mode survit au redémarrage du VESC. Écrit en mémoire flash : à utiliser à l'arrêt, pas à chaque changement.</small></span>
+            <input type="checkbox" class="switch" data-setting="modeOptions.store">
+          </label>
+          <label class="switch-row">
+            <span><b>Appliquer à tous les contrôleurs (CAN)</b><small>Pour les montages bi-moteur reliés en CAN. La puissance max est répartie entre les contrôleurs.</small></span>
+            <input type="checkbox" class="switch" data-setting="modeOptions.forwardCan">
+          </label>
+          <label class="switch-row">
+            <span><b>Réappliquer le mode à la connexion</b><small>Recommandé si « Mémoriser » est désactivé.</small></span>
+            <input type="checkbox" class="switch" data-setting="connection.reapplyMode">
+          </label>
+          <label class="field">
+            <span>Calcul de la limite de vitesse</span>
+            <select data-setting="modeOptions.method">
+              <option value="erpm">Par l'appli (réglages Véhicule de l'appli)</option>
+              <option value="setup">Par le VESC (roue et rapport réglés dans VESC Tool)</option>
+            </select>
+          </label>
+        </div>
+        <p class="note"><svg><use href="#i-info"/></svg>Sur la voie publique, respectez la limite légale de votre pays (25 km/h pour les trottinettes en France). Les modes au-delà sont réservés aux terrains privés.</p>
+        <button class="btn block ghost danger-text" id="btnResetModes">Restaurer les modes par défaut</button>
+      </section>
+
+      <!-- ============================================ TEMPS RÉEL -->
+      <section class="page" data-page="live" data-title="Temps réel">
+        <div class="toolbar">
+          <div class="segmented" id="liveWindow">
+            <button data-window="30">30 s</button>
+            <button data-window="60" class="active">1 min</button>
+            <button data-window="300">5 min</button>
+          </div>
+          <button class="btn small" id="btnLivePause"><svg><use href="#i-pause"/></svg><span>Pause</span></button>
+        </div>
+        <div class="chip-row" id="liveSeries"></div>
+        <div class="charts" id="liveCharts"></div>
+      </section>
+
+      <!-- ============================================ TRAJETS -->
+      <section class="page" data-page="trips" data-title="Trajets">
+        <div class="card">
+          <div class="card-head"><h3>Trajet en cours</h3><span class="muted" id="tCurStart"></span></div>
+          <div class="stat-grid" id="tCurStats"></div>
+          <div class="row">
+            <button class="btn primary grow" id="btnSaveTrip"><svg><use href="#i-flag"/></svg>Terminer et enregistrer</button>
+            <button class="btn" id="btnResetTrip" aria-label="Remettre à zéro"><svg><use href="#i-refresh"/></svg></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Totaux</h3>
+          <div class="stat-grid" id="tTotals"></div>
+        </div>
+
+        <div class="card form">
+          <h3>Objectifs</h3>
+          <div id="goalBars"></div>
+          <div class="row2">
+            <label class="field"><span>Par semaine (km)</span><input type="number" min="0" max="5000" step="5" data-setting="goals.week"></label>
+            <label class="field"><span>Par mois (km)</span><input type="number" min="0" max="20000" step="10" data-setting="goals.month"></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Distance</h3>
+            <div class="segmented" id="periodKind"><button class="active" data-kind="week">Semaines</button><button data-kind="month">Mois</button></div>
+          </div>
+          <canvas id="periodChart" class="period-chart"></canvas>
+          <p class="muted small-text" id="periodTotal"></p>
+        </div>
+
+        <div class="card">
+          <h3>Records personnels</h3>
+          <div class="list" id="recordList"></div>
+        </div>
+
+        <div class="card form">
+          <label class="switch-row">
+            <span><b>Enregistrer le tracé GPS</b><small>Carte, dénivelé et export GPX (Strava, Komoot). Le GPS consomme un peu plus de batterie du téléphone.</small></span>
+            <input type="checkbox" class="switch" data-setting="gps.record">
+          </label>
+          <p class="muted small" id="gpsState" hidden></p>
+        </div>
+
+        <div class="section-head">
+          <h3>Historique</h3>
+          <div class="row">
+            <button class="btn small" id="btnMapAll"><svg><use href="#i-pin"/></svg>Carte</button>
+            <button class="btn small" id="btnCsvAll"><svg><use href="#i-download"/></svg>CSV</button>
+            <button class="btn small" id="btnExportAll"><svg><use href="#i-download"/></svg>Sauvegarde</button>
+            <label class="btn small"><svg><use href="#i-upload"/></svg>Restaurer<input type="file" accept="application/json,.json" id="importFile" hidden></label>
+          </div>
+        </div>
+        <div class="list" id="tripList"></div>
+      </section>
+
+      <!-- ============================================ PLUS -->
+      <section class="page" data-page="more" data-title="Plus">
+        <div class="list menu">
+          <a href="#/diag" class="list-item"><span class="li-icon"><svg><use href="#i-cpu"/></svg></span><span class="li-main"><b>Diagnostic</b><small>Firmware, valeurs brutes, bus CAN, liaison</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/faults" class="list-item"><span class="li-icon"><svg><use href="#i-alert"/></svg></span><span class="li-main"><b>Journal des défauts</b><small>Historique des codes défaut et explications</small></span><span class="badge" id="faultCount" hidden>0</span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/terminal" class="list-item"><span class="li-icon"><svg><use href="#i-terminal"/></svg></span><span class="li-main"><b>Terminal</b><small>Commandes texte du firmware VESC</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/motor" class="list-item"><span class="li-icon"><svg><use href="#i-motor"/></svg></span><span class="li-main"><b>Test moteur</b><small>Faire tourner la roue levée, sens de rotation</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/energy" class="list-item"><span class="li-icon"><svg><use href="#i-battery"/></svg></span><span class="li-main"><b>Batterie et recharges</b><small>Santé, recharges, coût, économies</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/maintenance" class="list-item"><span class="li-icon"><svg><use href="#i-gear"/></svg></span><span class="li-main"><b>Entretien</b><small>Rappels, carnet, heures moteur, stationnement</small></span><span class="badge" id="maintBadge" hidden>0</span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/perf" class="list-item"><span class="li-icon"><svg><use href="#i-timer"/></svg></span><span class="li-main"><b>Performance</b><small>Chrono 0-25 / 0-50 km/h, 100 m, records</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/controls" class="list-item"><span class="li-icon"><svg><use href="#i-remote"/></svg></span><span class="li-main"><b>Boutons physiques</b><small>Touches volume et télécommande au guidon</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/backup" class="list-item"><span class="li-icon"><svg><use href="#i-save"/></svg></span><span class="li-main"><b>Sauvegarde config</b><small>Copie de la configuration du contrôleur, restauration</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/kiosk" class="list-item"><span class="li-icon"><svg><use href="#i-kiosk"/></svg></span><span class="li-main"><b>Kiosque et écran</b><small>Téléphone dédié, code, luminosité, alarme, voix</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/settings" class="list-item"><span class="li-icon"><svg><use href="#i-gear"/></svg></span><span class="li-main"><b>Réglages</b><small>Véhicule, batterie, unités, alertes, connexion</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+          <a href="#/about" class="list-item"><span class="li-icon"><svg><use href="#i-info"/></svg></span><span class="li-main"><b>À propos et aide</b><small>Compatibilité, installation, conseils</small></span><svg class="chev"><use href="#i-chevron"/></svg></a>
+        </div>
+      </section>
+
+      <!-- ============================================ DIAGNOSTIC -->
+      <section class="page" data-page="diag" data-title="Diagnostic" data-parent="more">
+        <div class="card">
+          <h3>Contrôleur</h3>
+          <dl class="kv" id="diagFw"></dl>
+        </div>
+        <div class="card">
+          <h3>Liaison</h3>
+          <dl class="kv" id="diagLink"></dl>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Bus CAN</h3><button class="btn small" id="btnScanCan"><svg><use href="#i-refresh"/></svg>Scanner</button></div>
+          <p class="muted" id="canInfo">Détecte les autres contrôleurs reliés en CAN (bi-moteur, BMS…).</p>
+          <div id="canList"></div>
+          <label class="switch-row">
+            <span><b>Interroger les contrôleurs CAN</b><small>Lit leurs températures et courants en continu.</small></span>
+            <input type="checkbox" class="switch" data-setting="telemetry.canPoll">
+          </label>
+          <label class="switch-row">
+            <span><b>Additionner les courants</b><small>Puissance et énergie totales du véhicule (bi-moteur).</small></span>
+            <input type="checkbox" class="switch" data-setting="telemetry.canSum">
+          </label>
+        </div>
+        <div class="card">
+          <h3>Valeurs brutes</h3>
+          <div class="raw-table" id="diagRaw"></div>
+        </div>
+        <div class="card">
+          <h3>Actions</h3>
+          <button class="btn block" id="btnReboot"><svg><use href="#i-power"/></svg>Redémarrer le contrôleur</button>
+        </div>
+      </section>
+
+      <!-- ============================================ DÉFAUTS -->
+      <section class="page" data-page="faults" data-title="Journal des défauts" data-parent="more">
+        <div class="card current-fault" id="faultNow">
+          <h3>État actuel</h3>
+          <p id="faultNowText" class="muted">Non connecté</p>
+        </div>
+        <div class="section-head">
+          <h3>Historique</h3>
+          <button class="btn small ghost" id="btnClearFaults"><svg><use href="#i-trash"/></svg>Effacer</button>
+        </div>
+        <div class="list" id="faultList"></div>
+      </section>
+
+      <!-- ============================================ TERMINAL -->
+      <section class="page" data-page="terminal" data-title="Terminal" data-parent="more">
+        <div class="chip-row" id="termQuick">
+          <button class="chip" data-cmd="faults">faults</button>
+          <button class="chip" data-cmd="hw_status">hw_status</button>
+          <button class="chip" data-cmd="foc_state">foc_state</button>
+          <button class="chip" data-cmd="can_devs">can_devs</button>
+          <button class="chip" data-cmd="volt">volt</button>
+          <button class="chip" data-cmd="uptime">uptime</button>
+          <button class="chip" data-cmd="help">help</button>
+        </div>
+        <pre class="terminal" id="termOut"></pre>
+        <form class="term-input" id="termForm" autocomplete="off">
+          <input id="termCmd" placeholder="Commande (ex : faults)" autocapitalize="off" spellcheck="false">
+          <button class="btn primary" type="submit">Envoyer</button>
+          <button class="btn" type="button" id="termClear" aria-label="Effacer"><svg><use href="#i-trash"/></svg></button>
+        </form>
+      </section>
+
+      <!-- ============================================ TEST MOTEUR -->
+      <section class="page" data-page="motor" data-title="Test moteur" data-parent="more">
+        <div class="card warn-card">
+          <svg><use href="#i-alert"/></svg>
+          <div>
+            <b>Roue levée obligatoire</b>
+            <p>Le moteur tourne tant que le bouton est maintenu. Relâchez pour arrêter. Le VESC coupe aussi le moteur si la liaison est perdue.</p>
+          </div>
+        </div>
+        <label class="switch-row card">
+          <span><b>La roue est levée et rien ne la touche</b></span>
+          <input type="checkbox" class="switch" id="motorArm">
+        </label>
+        <div class="card form" id="motorControls">
+          <label class="field">
+            <span>Courant : <b id="motorCurVal">5</b> A</span>
+            <input type="range" id="motorCur" min="1" max="30" step="1" value="5">
+          </label>
+          <div class="segmented full" id="motorDir">
+            <button data-dir="1" class="active">Marche avant</button>
+            <button data-dir="-1">Marche arrière</button>
+          </div>
+          <button class="hold-btn" id="motorHold" disabled>Maintenir pour faire tourner</button>
+          <div class="stat-grid three">
+            <div class="stat"><span>Vitesse</span><b><span id="mSpeed">0</span> <small class="u-speed">km/h</small></b></div>
+            <div class="stat"><span>ERPM</span><b id="mErpm">0</b></div>
+            <div class="stat"><span>Courant</span><b><span id="mCur">0</span> <small>A</small></b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================ RÉGLAGES -->
+      <section class="page" data-page="settings" data-title="Réglages" data-parent="more">
+        <div class="card setup-card">
+          <div><b>Assistant de configuration</b><p class="muted small-text">Véhicule, batterie, connexion, téléphone dédié : tout régler pas à pas.</p></div>
+          <button class="btn" id="btnSetup">Lancer</button>
+        </div>
+        <div class="card form">
+          <h3>Véhicule</h3>
+          <p class="muted">Sert à calculer la vitesse, la distance et les limites des modes. Valeurs identiques à celles de VESC Tool.</p>
+          <label class="field">
+            <span>Taille de roue</span>
+            <select id="wheelPreset">
+              <option value="">Personnalisée…</option>
+              <option value="203">8" (203 mm)</option>
+              <option value="216">8,5" (216 mm) — trottinette urbaine</option>
+              <option value="229">9" (229 mm)</option>
+              <option value="254">10" (254 mm) — trottinette</option>
+              <option value="279">11" (279 mm) — trottinette tout-terrain</option>
+              <option value="305">12" (305 mm)</option>
+              <option value="330">13" (330 mm)</option>
+              <option value="406">16" (406 mm)</option>
+              <option value="508">20" (508 mm) — vélo pliant / fatbike</option>
+              <option value="660">26" (660 mm) — VTT</option>
+              <option value="699">27,5" (699 mm)</option>
+              <option value="737">29" (737 mm)</option>
+              <option value="700">700c (700 mm) — vélo de route</option>
+              <option value="90">Roue skate 90 mm</option>
+              <option value="97">Roue skate 97 mm</option>
+              <option value="107">Roue skate 107 mm</option>
+              <option value="150">Roue skate pneumatique 6" (150 mm)</option>
+            </select>
+          </label>
+          <label class="field"><span>Diamètre de roue (mm)</span><input type="number" min="30" max="1000" step="1" data-setting="vehicle.wheelDiameterMm"></label>
+          <label class="field"><span>Nombre de pôles moteur</span><input type="number" min="2" max="120" step="2" data-setting="vehicle.motorPoles"><small>Nombre d'aimants : souvent 30 pour un moteur moyeu de trottinette, 14 pour un moteur de skate.</small></label>
+          <label class="field"><span>Rapport de réduction</span><input type="number" min="0.1" max="50" step="0.01" data-setting="vehicle.gearRatio"><small>Tours moteur pour un tour de roue. 1 pour un moteur moyeu (direct).</small></label>
+          <button class="btn block" id="btnCalib"><svg><use href="#i-pin"/></svg>Calibrer la roue avec le GPS</button>
+        </div>
+
+        <div class="card form">
+          <h3>Batterie</h3>
+          <label class="field"><span>Cellules en série (S)</span><input type="number" min="1" max="40" step="1" data-setting="battery.cells"><small id="battNominal"></small></label>
+          <label class="field"><span>Chimie</span>
+            <select data-setting="battery.chemistry">
+              <option value="liion">Li-ion (NMC / NCA) — 3,0 à 4,2 V</option>
+              <option value="lifepo4">LiFePO4 — 2,5 à 3,6 V</option>
+              <option value="lipo">LiPo — 3,3 à 4,2 V</option>
+            </select>
+          </label>
+          <label class="field"><span>Capacité (Ah)</span><input type="number" min="1" max="200" step="0.5" data-setting="battery.capacityAh"></label>
+          <label class="field"><span>Résistance interne du pack (mΩ)</span><input type="number" min="0" max="2000" step="5" data-setting="battery.resistanceMohm"><small>Compense la chute de tension à l'accélération pour un pourcentage stable. 0 pour désactiver.</small></label>
+          <label class="field"><span>Consommation estimée (Wh/km)</span><input type="number" min="3" max="200" step="1" data-setting="battery.defaultConsumption"><small>Sert au calcul d'autonomie tant que l'appli n'a pas appris votre consommation réelle.</small></label>
+          <label class="field"><span>Courant du chargeur (A)</span><input type="number" min="0" max="40" step="0.5" data-setting="battery.chargerA"><small>Indiqué sur l'étiquette du chargeur (« Output … A »). 0 = estimé automatiquement d'après la tension.</small></label>
+          <label class="field"><span>Charge cible (%)</span><input type="number" min="50" max="100" step="5" data-setting="battery.chargeTarget"><small>Alerte et annonce quand ce niveau est atteint (80 % ménage la batterie).</small></label>
+          <p class="muted small">La recharge est détectée quand le contrôleur reste allumé et connecté au téléphone pendant la charge : la tension monte à l'arrêt. Le temps restant s'affiche sur le tableau de bord et l'écran de conduite.</p>
+          <div class="learned-row"><span id="learnedInfo" class="muted">Consommation apprise : pas encore de trajet.</span><button class="btn small" type="button" id="btnLearnedReset">Oublier</button></div>
+        </div>
+
+        <div class="card form">
+          <h3>Affichage</h3>
+          <label class="field"><span>Vitesse</span>
+            <select data-setting="units.speed"><option value="kmh">km/h, km</option><option value="mph">mph, miles</option></select>
+          </label>
+          <label class="field"><span>Température</span>
+            <select data-setting="units.temp"><option value="c">°C</option><option value="f">°F</option></select>
+          </label>
+          <label class="field"><span>Thème</span>
+            <select data-setting="display.theme"><option value="dark">Sombre</option><option value="light">Clair</option><option value="auto">Automatique (jour / nuit)</option><option value="sun">Lever / coucher du soleil</option></select>
+            <small>Automatique : selon la lumière ambiante (capteur du téléphone dans l'application Android), sinon selon le réglage clair / sombre du téléphone. Lever / coucher du soleil : clair le jour, sombre la nuit, calculé pour l'endroit où vous êtes.</small>
+          </label>
+          <label class="field"><span>Couleur d'accent</span>
+            <select data-setting="look.accent"><option value="">Turquoise (par défaut)</option><option value="blue">Bleu</option><option value="green">Vert</option><option value="orange">Orange</option><option value="red">Rouge</option><option value="violet">Violet</option><option value="pink">Rose</option><option value="yellow">Jaune</option></select>
+          </label>
+          <label class="field"><span>Taille des chiffres en conduite</span>
+            <select data-setting="look.digits"><option value="normal">Normale</option><option value="large">Grande</option><option value="huge">Très grande</option></select>
+          </label>
+          <label class="switch-row"><span><b>Double tape sur la vitesse</b><small>En conduite : passe à l'écran suivant (Cross, Minimal, Classique).</small></span><input type="checkbox" class="switch" data-setting="look.doubleTap"></label>
+          <label class="switch-row"><span><b>Résumé du jour</b><small>Distance, temps, énergie et coût du jour sur le tableau de bord.</small></span><input type="checkbox" class="switch" data-setting="look.today"></label>
+          <label class="field"><span>Mode plein soleil</span>
+            <select data-setting="display.sun"><option value="auto">Automatique (capteur de lumière)</option><option value="on">Toujours</option><option value="off">Jamais</option></select>
+            <small>Fond blanc, chiffres noirs très épais et luminosité au maximum, pour lire l'écran en plein soleil.</small>
+          </label>
+          <label class="field"><span>Écran du mode conduite</span>
+            <select data-setting="display.style">
+              <option value="cross">Cross : grands chiffres, barre de puissance</option>
+              <option value="minimal">Minimal : la vitesse seule, en très grand</option>
+              <option value="classic">Classique : compteur à aiguille</option>
+            </select>
+          </label>
+          <label class="switch-row">
+            <span><b>Miroir (affichage tête haute)</b><small>Image inversée, à lire en reflet sur un pare-brise ou une visière.</small></span>
+            <input type="checkbox" class="switch" data-setting="display.mirror">
+          </label>
+          <div class="tile-head"><b>Cases de l'écran Cross</b><button class="btn small" type="button" id="btnTilesReset">Par défaut</button></div>
+          <p class="muted small">En portrait, les 3 premières cases sont sur la première ligne.</p>
+          <div class="tile-slots" id="tileSlots"></div>
+          <label class="switch-row">
+            <span><b>Inverser gauche / droite de l'inclinaison</b><small>Si l'angle s'affiche du mauvais côté dans les virages.</small></span>
+            <input type="checkbox" class="switch" data-setting="display.leanInvert">
+          </label>
+          <label class="field"><span>Graduation max du compteur (<span class="u-speed">km/h</span>)</span><input type="number" min="0" max="200" step="5" data-setting="display.gaugeMax" data-unit="speed"><small>0 = automatique selon le mode actif.</small></label>
+          <label class="switch-row">
+            <span><b>Garder l'écran allumé</b><small>Pendant la connexion au contrôleur.</small></span>
+            <input type="checkbox" class="switch" data-setting="display.keepAwake">
+          </label>
+        </div>
+
+        <div class="card form">
+          <h3>Alertes</h3>
+          <label class="field"><span>Contrôleur chaud au-delà de (<span class="u-temp">°C</span>)</span><input type="number" min="0" max="150" step="1" data-setting="alerts.fetTemp" data-unit="temp"></label>
+          <label class="field"><span>Moteur chaud au-delà de (<span class="u-temp">°C</span>)</span><input type="number" min="0" max="200" step="1" data-setting="alerts.motorTemp" data-unit="temp"></label>
+          <label class="field"><span>Batterie faible sous (%)</span><input type="number" min="0" max="80" step="1" data-setting="alerts.lowBattery"></label>
+          <label class="field"><span>Bip de vitesse au-delà de (<span class="u-speed">km/h</span>)</span><input type="number" min="0" max="200" step="1" data-setting="alerts.speedWarn" data-unit="speed"><small>0 = désactivé.</small></label>
+          <label class="switch-row"><span><b>Son</b></span><input type="checkbox" class="switch" data-setting="alerts.sound"></label>
+          <label class="switch-row"><span><b>Vibration</b></span><input type="checkbox" class="switch" data-setting="alerts.vibrate"></label>
+          <label class="switch-row"><span><b>Alerte retour</b><small>Prévient quand la batterie couvre à peine le chemin déjà parcouru.</small></span><input type="checkbox" class="switch" data-setting="alerts.returnWarn"></label>
+        </div>
+
+        <div class="card form">
+          <h3>Sécurité</h3>
+          <label class="switch-row"><span><b>Détection de chute</b><small>Choc fort mesuré par le téléphone puis véhicule à l'arrêt : compte à rebours, puis SMS avec votre position à la personne choisie (le téléphone doit être fixé au véhicule).</small></span><input type="checkbox" class="switch" data-setting="safety.fall"></label>
+          <label class="field"><span>Personne à prévenir (téléphone)</span><input type="text" inputmode="tel" data-setting="safety.contact" placeholder="06 12 34 56 78"></label>
+          <label class="field"><span>Compte à rebours (s)</span><input type="number" min="10" max="120" step="5" data-setting="safety.countdown"></label>
+          <button class="btn block" id="btnFallTest"><svg><use href="#i-alert"/></svg>Tester l'alerte</button>
+          <p class="muted small-text">Le SMS s'ouvre prêt à envoyer dans l'appli Messages : Android demande de toucher Envoyer. Ce n'est pas un service d'urgence.</p>
+        </div>
+
+        <div class="card form">
+          <h3>Connexion et acquisition</h3>
+          <label class="field"><span>Fréquence de rafraîchissement</span>
+            <select data-setting="telemetry.rateHz" data-type="number">
+              <option value="2">2 Hz (économe)</option>
+              <option value="5">5 Hz</option>
+              <option value="10">10 Hz (recommandé)</option>
+              <option value="20">20 Hz (USB)</option>
+            </select>
+          </label>
+          <label class="switch-row">
+            <span><b>Reconnexion automatique</b><small>Si la liaison Bluetooth est perdue.</small></span>
+            <input type="checkbox" class="switch" data-setting="connection.autoReconnect">
+          </label>
+          <label class="switch-row">
+            <span><b>Afficher tous les appareils Bluetooth</b><small>Si votre module BLE n'apparaît pas dans la liste.</small></span>
+            <input type="checkbox" class="switch" data-setting="connection.acceptAllBle">
+          </label>
+          <label class="switch-row">
+            <span><b>Scanner le bus CAN à la connexion</b></span>
+            <input type="checkbox" class="switch" data-setting="connection.autoScanCan">
+          </label>
+          <label class="switch-row">
+            <span><b>Enregistrer la trace GPS des trajets</b><small>Position du téléphone, exportable en GPX.</small></span>
+            <input type="checkbox" class="switch" data-setting="gps.record">
+          </label>
+        </div>
+
+
+        <div class="card form">
+          <h3>Données</h3>
+          <div class="row wrap">
+            <button class="btn grow" id="btnExportSettings"><svg><use href="#i-download"/></svg>Exporter tout</button>
+            <label class="btn grow"><svg><use href="#i-upload"/></svg>Importer<input type="file" accept="application/json,.json" id="importFile2" hidden></label>
+          </div>
+          <button class="btn block ghost danger-text" id="btnResetAll">Tout réinitialiser</button>
+        </div>
+      </section>
+
+      <!-- ============================================ KIOSQUE ET ÉCRAN -->
+      <section class="page" data-page="kiosk" data-title="Kiosque et écran" data-parent="more">
+        <div class="card web-only">
+          <p class="muted small-text">Le blocage du téléphone, le réveil au branchement et la luminosité demandent l'<a href="https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash.apk">application Android</a>. Dans le navigateur : atténuation, économiseur, alarme et voix.</p>
+        </div>
+        <div class="card form native-only" id="dashboardCard">
+          <h3>Mode tableau de bord</h3>
+          <p class="muted small-text">Pour un téléphone dédié au véhicule : RideDash remplace l'écran d'accueil, s'ouvre au démarrage du téléphone et se connecte tout seul au contrôleur.</p>
+          <div class="dash-status" id="dashHomeStatus"></div>
+          <button class="btn block" id="btnDashHome"><svg><use href="#i-gear"/></svg>Choisir l'écran d'accueil</button>
+          <label class="switch-row">
+            <span><b>Connexion automatique</b><small>Se connecte au dernier contrôleur utilisé dès qu'il est allumé.</small></span>
+            <input type="checkbox" class="switch" data-setting="dashboard.autoConnect">
+          </label>
+          <label class="switch-row">
+            <span><b>Démarrer en mode conduite</b><small>Compteur plein écran à l'ouverture.</small></span>
+            <input type="checkbox" class="switch" data-setting="dashboard.startRiding">
+          </label>
+          <label class="switch-row">
+            <span><b>Écran toujours allumé</b><small>Même sans contrôleur connecté.</small></span>
+            <input type="checkbox" class="switch" data-setting="dashboard.alwaysOn">
+          </label>
+          <label class="field"><span>Orientation de l'écran</span>
+            <select data-setting="dashboard.orientation">
+              <option value="auto">Automatique</option>
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Paysage (support guidon)</option>
+            </select>
+          </label>
+          <div class="row wrap">
+            <button class="btn grow" id="btnDashLauncher"><svg><use href="#i-grid"/></svg>Autres applis</button>
+            <button class="btn grow" id="btnDashSettings"><svg><use href="#i-gear"/></svg>Réglages Android</button>
+          </div>
+        </div>
+
+        <div class="card form">
+          <h3>Kiosque</h3>
+          <p class="muted small-text">Comme un tableau de bord d'origine : le téléphone reste sur RideDash, personne ne peut en sortir ni changer les réglages sans le code.</p>
+          <div class="dash-status" id="kioskStatus"></div>
+          <div class="row wrap">
+            <button class="btn grow" id="btnPinSet"><svg><use href="#i-lock"/></svg><span>Définir un code</span></button>
+            <button class="btn grow ghost danger-text" id="btnPinClear" hidden>Supprimer le code</button>
+          </div>
+          <label class="switch-row">
+            <span><b>Code pour les réglages</b><small>Réglages, kiosque, autres applis et sortie du kiosque.</small></span>
+            <input type="checkbox" class="switch" data-setting="kiosk.protectSettings">
+          </label>
+          <label class="switch-row">
+            <span><b>Code pour déverrouiller le véhicule</b><small>Et pour arrêter l'alarme antivol.</small></span>
+            <input type="checkbox" class="switch" data-setting="kiosk.protectUnlock">
+          </label>
+          <label class="switch-row native-only">
+            <span><b>Bloquer le téléphone sur RideDash</b><small>Épinglage d'Android : boutons Accueil et Applis récentes inactifs. Si rien ne se passe, activez « Épinglage d'application » dans les réglages de sécurité d'Android.</small></span>
+            <input type="checkbox" class="switch" data-setting="kiosk.lockTask">
+          </label>
+          <label class="switch-row native-only">
+            <span><b>Plein écran permanent</b><small>Barres d'état et de navigation masquées partout.</small></span>
+            <input type="checkbox" class="switch" data-setting="kiosk.immersive">
+          </label>
+          <label class="switch-row native-only">
+            <span><b>Allumer l'écran au branchement</b><small>Quand le véhicule alimente le téléphone (USB), l'écran s'allume sur RideDash.</small></span>
+            <input type="checkbox" class="switch" data-setting="kiosk.wakeOnPower">
+          </label>
+          <label class="switch-row native-only">
+            <span><b>Par-dessus l'écran de verrouillage</b><small>RideDash s'affiche sans taper le code du téléphone.</small></span>
+            <input type="checkbox" class="switch" data-setting="kiosk.showOnLock">
+          </label>
+          <label class="switch-row">
+            <span><b>Écran allumé pendant la charge</b><small>Il s'éteint normalement quand le véhicule est coupé.</small></span>
+            <input type="checkbox" class="switch" data-setting="kiosk.awakeCharging">
+          </label>
+        </div>
+
+        <div class="card form">
+          <h3>Luminosité et veille</h3>
+          <label class="field native-only"><span>Luminosité</span>
+            <select data-setting="screen.brightness" data-type="number">
+              <option value="-1">Automatique (réglage d'Android)</option>
+              <option value="100">100 % (plein soleil)</option>
+              <option value="80">80 %</option>
+              <option value="60">60 %</option>
+              <option value="40">40 %</option>
+              <option value="20">20 % (nuit)</option>
+            </select>
+          </label>
+          <label class="switch-row">
+            <span><b>Atténuer à l'arrêt</b><small>Écran assombri quand le véhicule est arrêté et que personne ne touche l'écran.</small></span>
+            <input type="checkbox" class="switch" data-setting="screen.dimParked">
+          </label>
+          <div class="row wrap">
+            <label class="field grow"><span>Après</span>
+              <select data-setting="screen.dimAfter" data-type="number"><option value="15">15 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option></select>
+            </label>
+            <label class="field grow"><span>Niveau</span>
+              <select data-setting="screen.dimLevel" data-type="number"><option value="5">5 %</option><option value="15">15 %</option><option value="30">30 %</option><option value="50">50 %</option></select>
+            </label>
+          </div>
+          <label class="switch-row">
+            <span><b>Économiseur d'écran</b><small>Horloge sur fond noir quand le contrôleur est éteint. Toucher pour revenir.</small></span>
+            <input type="checkbox" class="switch" data-setting="screen.saver">
+          </label>
+          <label class="field"><span>Économiseur après</span>
+            <select data-setting="screen.saverAfter" data-type="number"><option value="1">1 min</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option></select>
+          </label>
+        </div>
+
+        <div class="card form">
+          <h3>Alarme antivol</h3>
+          <p class="muted small-text">Quand le véhicule est verrouillé (cadenas), RideDash surveille la roue : si quelqu'un le déplace, sirène, vibrations et écran rouge clignotant.</p>
+          <label class="switch-row">
+            <span><b>Alarme quand le véhicule est verrouillé</b><small>Armée après 5 s à l'arrêt, déclenchée si la roue tourne. Le téléphone doit rester connecté au contrôleur.</small></span>
+            <input type="checkbox" class="switch" data-setting="alarm.enabled">
+          </label>
+          <label class="switch-row">
+            <span><b>Détecter aussi les secousses</b><small>Avec l'accéléromètre du téléphone fixé sur le véhicule.</small></span>
+            <input type="checkbox" class="switch" data-setting="alarm.motion">
+          </label>
+          <label class="switch-row native-only">
+            <span><b>Volume au maximum</b><small>Pendant l'alarme, puis volume d'avant.</small></span>
+            <input type="checkbox" class="switch" data-setting="alarm.maxVolume">
+          </label>
+          <button class="btn block" id="btnAlarmTest"><svg><use href="#i-siren"/></svg>Tester l'alarme (3 s)</button>
+        </div>
+
+        <div class="card form">
+          <h3>Annonces vocales</h3>
+          <label class="switch-row">
+            <span><b>Annonces vocales</b><small>RideDash parle : pratique sans quitter la route des yeux.</small></span>
+            <input type="checkbox" class="switch" data-setting="voice.enabled">
+          </label>
+          <label class="switch-row"><span><b>Changement de mode et de puissance</b></span><input type="checkbox" class="switch" data-setting="voice.mode"></label>
+          <label class="switch-row"><span><b>Batterie</b><small>Tous les 10 %.</small></span><input type="checkbox" class="switch" data-setting="voice.battery"></label>
+          <label class="switch-row"><span><b>Alertes</b><small>Surchauffe, défaut, batterie faible.</small></span><input type="checkbox" class="switch" data-setting="voice.alerts"></label>
+          <label class="switch-row"><span><b>Connexion</b></span><input type="checkbox" class="switch" data-setting="voice.connection"></label>
+          <label class="switch-row"><span><b>Chrono de performance</b></span><input type="checkbox" class="switch" data-setting="voice.perf"></label>
+          <label class="switch-row"><span><b>Bilan et records</b><small>Fin de trajet : distance, note éco, records battus.</small></span><input type="checkbox" class="switch" data-setting="voiceExtra.records"></label>
+          <label class="switch-row"><span><b>Surchauffe anticipée</b><small>Prévient avant d'atteindre la limite quand la température monte vite.</small></span><input type="checkbox" class="switch" data-setting="voiceExtra.tempTrend"></label>
+          <label class="field"><span>Point d'étape</span><select data-setting="voiceExtra.everyKm" data-type="number"><option value="0">Jamais</option><option value="1">Tous les 1 km</option><option value="2">Tous les 2 km</option><option value="5">Tous les 5 km</option><option value="10">Tous les 10 km</option></select><small class="muted">Distance, vitesse moyenne et batterie.</small></label>
+          <button class="btn block" id="btnVoiceTest"><svg><use href="#i-voice"/></svg>Tester la voix</button>
+        </div>
+        <div class="card form native-only" id="systemeCard">
+          <h3>Système (module Magisk)</h3>
+          <p class="muted small-text">Pour un téléphone rooté qui plante ou redémarre tout seul : le module <b>RideDash Système</b> note la cause de chaque redémarrage, relance RideDash, protège la batterie et bride le processeur.</p>
+          <div id="sysAbsent">
+            <p class="muted small-text">Module non détecté. Sur un téléphone avec Magisk (Zenfone 5Z, LineageOS…), installez <a href="https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash-systeme.zip">ridedash-systeme.zip</a> puis redémarrez (<a href="https://github.com/LIPMO/Custom-vesc/blob/main/docs/systeme-zenfone-5z.md">guide</a>). L'état apparaît ici 30 secondes après le démarrage.</p>
+          </div>
+          <div id="sysPresent" hidden>
+            <div class="sys-info" id="sysInfo"></div>
+            <h4>Redémarrages imprévus</h4>
+            <p class="muted small-text" id="sysCrashCount"></p>
+            <ul class="sys-list" id="sysCrashes"></ul>
+            <button class="btn block" id="btnSysReport" hidden><svg><use href="#i-download"/></svg>Partager le dernier rapport de plantage</button>
+            <h4>Anti-plantage</h4>
+            <label class="switch-row">
+              <span><b>Mode stabilité</b><small>Gros cœurs du processeur limités à 75 % : moins de chaleur et de pics de courant, première cause de plantage sur un téléphone à la batterie fatiguée. RideDash reste fluide.</small></span>
+              <input type="checkbox" class="switch" data-setting="systeme.stabilite">
+            </label>
+            <label class="switch-row">
+              <span><b>Couper l'affichage permanent et le toucher pour réveiller</b><small>Ces fonctions de l'écran éteint sont liées aux blocages du noyau sur le Zenfone 5Z. Décochez pour retrouver vos réglages d'avant.</small></span>
+              <input type="checkbox" class="switch" data-setting="systeme.couperEcran">
+            </label>
+            <label class="switch-row">
+              <span><b>Relancer RideDash</b><small>S'il se ferme ou plante, il est rouvert dans les 30 secondes.</small></span>
+              <input type="checkbox" class="switch" data-setting="systeme.relance">
+            </label>
+            <label class="field">
+              <span>Limite de charge du téléphone</span>
+              <select data-setting="systeme.chargeMax" data-type="number">
+                <option value="0">Aucune (100 %)</option>
+                <option value="70">70 %</option>
+                <option value="80">80 % (conseillé, branché en permanence)</option>
+                <option value="90">90 %</option>
+              </select>
+              <small class="muted">Une batterie gardée à 100 % sur le véhicule gonfle et s'use : c'est une cause fréquente de redémarrages. La charge reprend 5 % en dessous.</small>
+            </label>
+            <label class="field">
+              <span>Couper la charge si la batterie dépasse</span>
+              <select data-setting="systeme.tempMax" data-type="number">
+                <option value="0">Jamais</option>
+                <option value="40">40 °C</option>
+                <option value="45">45 °C (conseillé)</option>
+                <option value="50">50 °C</option>
+              </select>
+            </label>
+            <button class="btn block" id="btnSysRefresh"><svg><use href="#i-refresh"/></svg>Actualiser</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================ SAUVEGARDE CONFIG -->
+      <section class="page" data-page="backup" data-title="Sauvegarde config" data-parent="more">
+        <div class="card">
+          <h3>Configuration du contrôleur</h3>
+          <p class="muted">Copie exacte de la configuration moteur et des applis (accélérateur, UART…) lue dans le VESC. Si un réglage tourne mal, restaurez une copie : le contrôleur revient à l'état sauvegardé.</p>
+          <div class="row">
+            <button class="btn primary grow" id="btnBackupNow"><svg><use href="#i-save"/></svg>Sauvegarder maintenant</button>
+            <label class="btn"><svg><use href="#i-upload"/></svg>Importer<input type="file" accept="application/json,.json" id="backupImport" hidden></label>
+          </div>
+          <p class="muted small" id="backupStatus" hidden></p>
+          <label class="switch-row">
+            <span><b>Sauvegarde automatique</b><small>À la connexion, une fois par mois et par contrôleur.</small></span>
+            <input type="checkbox" class="switch" data-setting="backup.auto">
+          </label>
+        </div>
+        <div class="list" id="backupList"></div>
+        <p class="muted small pad">Par sécurité, une sauvegarde ne se restaure que sur la même version de firmware, véhicule à l'arrêt. Une copie de l'état actuel est faite juste avant.</p>
+      </section>
+
+      <!-- ============================================ BOUTONS PHYSIQUES -->
+      <section class="page" data-page="controls" data-title="Boutons physiques" data-parent="more">
+        <div class="card form">
+          <h3>Boutons physiques</h3>
+          <p class="muted">Changez de mode ou de puissance sans toucher l'écran : touches volume du téléphone, ou petite télécommande Bluetooth au guidon (déclencheur photo, télécommande multimédia).</p>
+          <label class="switch-row">
+            <span><b>Activer les boutons</b><small class="native-only">Pendant ce temps, les touches volume ne changent plus le volume.</small></span>
+            <input type="checkbox" class="switch" data-setting="buttons.enabled">
+          </label>
+          <label class="switch-row">
+            <span><b>Seulement en mode conduite</b><small>Ailleurs, les touches gardent leur rôle normal.</small></span>
+            <input type="checkbox" class="switch" data-setting="buttons.onlyRiding">
+          </label>
+          <div id="buttonSlots"></div>
+          <button class="btn block" id="btnButtonsTest"><svg><use href="#i-remote"/></svg>Essayer les boutons</button>
+          <p class="muted small" id="btnKeyLast">Dernier appui : –</p>
+          <p class="muted small web-only">Dans le navigateur, seules les télécommandes vues comme un clavier (flèches, page suivante) fonctionnent ; les touches volume demandent l'application Android.</p>
+        </div>
+      </section>
+
+      <!-- ============================================ PERFORMANCE -->
+      <section class="page" data-page="perf" data-title="Performance" data-parent="more">
+        <div class="card perf-live" id="perfLive">
+          <div class="perf-state" id="perfState">Arrêtez-vous pour armer le chrono</div>
+          <div class="perf-timer"><b id="perfTime">0,00</b><small>s</small></div>
+          <div class="perf-speed"><b id="perfSpeed">0</b> <span class="u-speed">km/h</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Passages</h3><span class="muted small-text">dernier · record</span></div>
+          <div class="perf-table" id="perfTable"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Chrono de tour (circuit)</h3><button class="btn small ghost" id="lapClear"><svg><use href="#i-trash"/></svg></button></div>
+          <div class="stat-grid three">
+            <div class="stat"><span>Tour en cours</span><b id="lapCurrent">–</b></div>
+            <div class="stat"><span>Dernier</span><b id="lapLast">–</b></div>
+            <div class="stat"><span>Meilleur</span><b id="lapBest">–</b></div>
+          </div>
+          <div class="lap-list" id="lapList"></div>
+          <button class="btn primary block" id="lapStart"><svg><use href="#i-flag"/></svg>Départ : ligne ici</button>
+          <button class="btn block" id="lapStop" hidden>Arrêter</button>
+          <p class="muted small-text" id="lapRecords"></p>
+          <p class="muted small-text">Placez-vous sur la ligne et touchez Départ : chaque passage à moins de 15 m de ce point termine un tour (GPS, à découvert). Terrain privé uniquement.</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Historique</h3><button class="btn small ghost" id="btnPerfClear"><svg><use href="#i-trash"/></svg>Effacer</button></div>
+          <div class="list" id="perfHistory"></div>
+          <p class="muted small-text">Départ arrêté : arrêtez-vous une seconde, le chrono s'arme, puis accélérez à fond. Le passage s'arrête quand vous relâchez. Mesures faites avec la vitesse du contrôleur (10 mesures par seconde, passages interpolés). Terrain privé uniquement.</p>
+        </div>
+      </section>
+
+      <!-- ============================================ À PROPOS -->
+      <section class="page" data-page="energy" data-title="Batterie et recharges" data-parent="more">
+        <div class="card">
+          <h3>Santé de la batterie</h3>
+          <div class="stat-grid" id="enHealth"></div>
+          <p class="muted small-text" id="enHealthNote"></p>
+          <button class="btn block" id="btnUseResistance" hidden></button>
+          <p class="muted small-text">La résistance interne est mesurée en roulant, à chaque accélération franche. Une valeur qui grimpe avec les mois signale une batterie qui vieillit.</p>
+        </div>
+        <div class="card">
+          <h3>Argent et CO₂ économisés</h3>
+          <div class="stat-grid" id="enSavings"></div>
+          <p class="muted small-text">Comparé à la même distance en voiture, électricité comptée à la prise (pertes du chargeur comprises).</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Recharges</h3><button class="btn small ghost danger-text" id="btnChargesClear" hidden>Effacer</button></div>
+          <div class="stat-grid" id="enChargeTotals"></div>
+          <div class="list" id="enCharges"></div>
+        </div>
+        <div class="card form">
+          <h3>Prix et comparaison</h3>
+          <label class="field"><span>Prix de l'électricité (par kWh)</span><input type="number" min="0" max="5" step="0.01" data-setting="costs.kwhPrice"></label>
+          <label class="field"><span>Voiture comparée : consommation (L/100 km)</span><input type="number" min="0" max="30" step="0.1" data-setting="costs.carL100"></label>
+          <label class="field"><span>Prix du carburant (par litre)</span><input type="number" min="0" max="5" step="0.01" data-setting="costs.fuelPrice"></label>
+          <label class="field"><span>CO₂ de la voiture (g/km)</span><input type="number" min="0" max="500" step="1" data-setting="costs.carCo2"></label>
+          <label class="field"><span>CO₂ de l'électricité (g/kWh)</span><input type="number" min="0" max="1200" step="1" data-setting="costs.gridCo2"><small>Environ 60 en France, 350 en Allemagne, 400 en moyenne mondiale.</small></label>
+          <label class="field"><span>Monnaie</span><select data-setting="costs.currency"><option value="€">€</option><option value="CHF">CHF</option><option value="$">$</option><option value="£">£</option></select></label>
+        </div>
+      </section>
+
+      <section class="page" data-page="maintenance" data-title="Entretien" data-parent="more">
+        <div class="card">
+          <div class="stat-grid">
+            <div class="stat"><span>Odomètre</span><b id="maintOdo">–</b></div>
+            <div class="stat"><span>Heures moteur</span><b id="maintHours">–</b></div>
+          </div>
+        </div>
+        <div class="card park-card" id="parkCard2" hidden>
+          <div class="park-row"><span class="li-icon"><svg><use href="#i-pin"/></svg></span><div class="grow"><b>Dernière position du véhicule</b><small class="muted park-when"></small></div>
+          <a class="btn small park-go" target="_blank" rel="noopener">Itinéraire</a></div>
+        </div>
+        <button class="btn block" id="btnParkHere"><svg><use href="#i-pin"/></svg>Noter la position du véhicule ici</button>
+        <div class="card">
+          <h3>Rappels</h3>
+          <div id="maintList"></div>
+        </div>
+        <div class="card">
+          <h3>Carnet d'entretien</h3>
+          <form class="row" id="maintAdd"><input type="text" id="maintText" maxlength="200" placeholder="ex. Pneu arrière changé"><button class="btn primary" type="submit"><svg><use href="#i-plus"/></svg></button></form>
+          <div class="list" id="maintLog"></div>
+        </div>
+        <div class="card form">
+          <h3>Intervalles (km, 0 = conseillé)</h3>
+          <label class="switch-row"><span><b>Rappel à l'ouverture</b><small>Une fois par jour quand un entretien est dû.</small></span><input type="checkbox" class="switch" data-setting="maintenance.alerts"></label>
+          <div class="row2">
+            <label class="field"><span>Visserie (300)</span><input type="number" min="0" max="20000" step="50" data-setting="maintenance.bolts"></label>
+            <label class="field"><span>Freins (1500)</span><input type="number" min="0" max="20000" step="100" data-setting="maintenance.brakes"></label>
+            <label class="field"><span>Pneus (2500)</span><input type="number" min="0" max="20000" step="100" data-setting="maintenance.tires"></label>
+            <label class="field"><span>Connecteurs (2000)</span><input type="number" min="0" max="20000" step="100" data-setting="maintenance.connectors"></label>
+            <label class="field"><span>Roulements (5000)</span><input type="number" min="0" max="50000" step="500" data-setting="maintenance.bearings"></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" data-page="about" data-title="À propos" data-parent="more">
+        <div class="card prose">
+          <h3>RideDash</h3>
+          <p>Application pour piloter et surveiller les contrôleurs basés sur VESC (firmware 5.x et 6.x ; la télémétrie fonctionne aussi avec la plupart des 3.x et 4.x) : trottinettes, skates, vélos et véhicules modifiés.</p>
+          <h4>Compatibilité</h4>
+          <ul id="compatList"></ul>
+          <h4>Installer sur le téléphone</h4>
+          <p>Dans Chrome : menu ⋮ puis <b>Ajouter à l'écran d'accueil</b> (ou <b>Installer l'application</b>). L'appli fonctionne ensuite hors ligne, en plein écran.</p>
+          <button class="btn block" id="btnInstall" hidden><svg><use href="#i-download"/></svg>Installer l'application</button>
+          <p class="web-only">Sur Android, l'application existe aussi en <b>APK</b> à installer directement :</p>
+          <a class="btn block web-only" id="apkLink" href="https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash.apk" rel="noopener"><svg><use href="#i-download"/></svg>Télécharger l'APK Android</a>
+          <p>Adresse de l'appli : <a href="https://lipmo.github.io/Custom-vesc/" target="_blank" rel="noopener"><b>lipmo.github.io/Custom-vesc</b></a></p>
+          <h4>Mises à jour</h4>
+          <p class="muted" id="updateInfo"></p>
+          <div class="row">
+            <button class="btn grow" id="btnUpdateCheck"><svg><use href="#i-refresh"/></svg>Vérifier les mises à jour</button>
+            <a class="btn primary" id="updateGet" hidden href="https://github.com/LIPMO/Custom-vesc/releases/latest/download/ridedash.apk" rel="noopener"><svg><use href="#i-download"/></svg>Télécharger</a>
+          </div>
+          <label class="switch-row native-only"><span><b>Vérifier chaque jour</b><small>Interroge GitHub une fois par jour et prévient si une nouvelle version existe.</small></span><input type="checkbox" class="switch" data-setting="look.updateCheck"></label>
+          <h4>Conseils</h4>
+          <ul>
+            <li>Réglez d'abord le <b>véhicule</b> (roue, pôles, rapport) et la <b>batterie</b> dans les réglages : vitesse, distance, autonomie et limites des modes en dépendent.</li>
+            <li>Vérifiez la vitesse affichée avec l'assistant de calibration GPS.</li>
+            <li>Les modes modifient les limites de vitesse, de courant et de puissance en temporaire. Les réglages moteur de base (détection, courants max absolus) restent ceux de VESC Tool.</li>
+            <li>En cas de défaut, consultez le journal des défauts : chaque code est expliqué.</li>
+          </ul>
+          <p class="muted" id="appVersion"></p>
+          <p class="muted">Aucune donnée n'est collectée ni envoyée : tout reste sur l'appareil. <a href="https://lipmo.github.io/Custom-vesc/confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p>
+          <p class="muted">RideDash est une application indépendante, sans lien officiel avec le projet VESC. VESC® est une marque déposée de Benjamin Vedder.</p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tabbar" id="tabbar">
+      <a href="#/dashboard" data-tab="dashboard"><svg><use href="#i-gauge"/></svg><span>Bord</span></a>
+      <a href="#/modes" data-tab="modes"><svg><use href="#i-sliders"/></svg><span>Modes</span></a>
+      <a href="#/live" data-tab="live"><svg><use href="#i-chart"/></svg><span>Temps réel</span></a>
+      <a href="#/trips" data-tab="trips"><svg><use href="#i-route"/></svg><span>Trajets</span></a>
+      <a href="#/more" data-tab="more"><svg><use href="#i-more"/></svg><span>Plus</span></a>
+    </nav>
+  </div>
+
+  <!-- ============================================ DIALOGUES -->
+  <!-- Assistant de premier démarrage -->
+  <dialog id="setupDialog" class="setup" data-sticky aria-labelledby="setupTitle">
+    <div class="setup-wrap">
+      <header class="setup-head">
+        <div class="setup-progress" aria-hidden="true"><i id="setupBar"></i></div>
+        <div class="setup-top">
+          <span id="setupCount" class="muted"></span>
+          <button class="btn ghost small" id="setupSkip">Passer</button>
+        </div>
+      </header>
+      <div class="setup-body">
+        <section data-step="welcome">
+          <div class="setup-hero">
+            <img src="icons/icon.svg" alt="" class="setup-logo">
+            <h2 id="setupTitle">Bienvenue sur RideDash</h2>
+            <p class="muted">Quelques questions pour régler le tableau de bord sur votre véhicule. Deux minutes, et tout reste modifiable ensuite dans Réglages.</p>
+          </div>
+          <div class="setup-grid">
+            <label class="field"><span>Vitesse et distance</span><select data-setting="units.speed"><option value="kmh">km/h, km</option><option value="mph">mph, miles</option></select></label>
+            <label class="field"><span>Température</span><select data-setting="units.temp"><option value="c">°C</option><option value="f">°F</option></select></label>
+          </div>
+          <label class="field"><span>Thème</span><select data-setting="display.theme"><option value="dark">Sombre</option><option value="light">Clair</option><option value="auto">Automatique (lumière ambiante)</option><option value="sun">Sombre du coucher au lever du soleil</option></select></label>
+          <button class="btn block ghost" id="setupRestore"><svg><use href="#i-upload"/></svg>J'ai déjà une sauvegarde RideDash</button>
+        </section>
+
+        <section data-step="vehicle" hidden>
+          <h2>Votre véhicule</h2>
+          <p class="muted">Choisissez le plus proche : la vitesse, la distance et les limites des modes en dépendent.</p>
+          <div class="setup-choices" id="setupVehicles"></div>
+          <details class="setup-more" id="setupVehicleMore">
+            <summary>Détails (mêmes valeurs que dans VESC Tool)</summary>
+            <label class="field"><span>Diamètre de roue (mm)</span><input type="number" min="30" max="1000" step="1" data-setting="vehicle.wheelDiameterMm"></label>
+            <label class="field"><span>Nombre de pôles moteur</span><input type="number" min="2" max="120" step="2" data-setting="vehicle.motorPoles"><small>Nombre d'aimants du moteur.</small></label>
+            <label class="field"><span>Rapport de réduction</span><input type="number" min="0.1" max="50" step="0.01" data-setting="vehicle.gearRatio"><small>1 pour un moteur dans la roue.</small></label>
+          </details>
+          <p class="muted small-text">Astuce : Réglages → « Calibrer la roue avec le GPS » corrige la vitesse en roulant.</p>
+        </section>
+
+        <section data-step="battery" hidden>
+          <h2>Batterie et chargeur</h2>
+          <div class="field"><span>Tension de la batterie</span><div class="setup-chips" id="setupPacks"></div></div>
+          <div class="setup-grid">
+            <label class="field"><span>Cellules en série (S)</span><input type="number" min="1" max="40" step="1" data-setting="battery.cells"></label>
+            <label class="field"><span>Capacité (Ah)</span><input type="number" min="1" max="200" step="0.5" data-setting="battery.capacityAh"></label>
+          </div>
+          <label class="field"><span>Chimie</span>
+            <select data-setting="battery.chemistry">
+              <option value="liion">Li-ion (le plus courant)</option>
+              <option value="lifepo4">LiFePO4</option>
+              <option value="lipo">LiPo</option>
+            </select>
+          </label>
+          <p class="setup-note" id="setupPackInfo"></p>
+          <div class="setup-grid">
+            <label class="field"><span>Courant du chargeur (A)</span><input type="number" min="0" max="40" step="0.5" data-setting="battery.chargerA" placeholder="ex. 10"><small>Sur l'étiquette du chargeur. 0 = estimé.</small></label>
+            <label class="field"><span>Charger jusqu'à</span><select data-setting="battery.chargeTarget" data-type="number"><option value="80">80 %</option><option value="90">90 %</option><option value="100">100 %</option></select><small>80 % ménage la batterie.</small></label>
+          </div>
+          <p class="muted small-text">Avec le courant du chargeur, RideDash affiche le temps de recharge restant exact dès que vous branchez.</p>
+        </section>
+
+        <section data-step="connect" hidden>
+          <h2>Connexion au contrôleur</h2>
+          <p class="muted">Allumez le véhicule, gardez le téléphone à côté, puis lancez la recherche. RideDash se reconnectera ensuite tout seul.</p>
+          <div class="setup-status" id="setupConn" role="status"></div>
+          <button class="btn primary block" id="setupConnect"><svg><use href="#i-bt"/></svg>Rechercher mon contrôleur</button>
+          <button class="btn block ghost" id="setupDemo">Essayer avec un contrôleur simulé (démo)</button>
+          <p class="muted small-text">Pas le véhicule sous la main ? Passez : le bouton « Se connecter » du tableau de bord fait la même chose.</p>
+        </section>
+
+        <section data-step="dashboard" hidden>
+          <h2>Ce téléphone reste sur le véhicule ?</h2>
+          <div class="setup-choices two" id="setupDedicated">
+            <button type="button" class="setup-choice" data-dedicated="1"><span class="setup-ico">📌</span><b>Oui, il est fixé dessus</b><small>Connexion automatique, écran de conduite au démarrage, écran allumé dès que le véhicule l'alimente.</small></button>
+            <button type="button" class="setup-choice" data-dedicated="0"><span class="setup-ico">📱</span><b>Non, c'est mon téléphone</b><small>RideDash s'ouvre quand je le lance, comme une appli normale.</small></button>
+          </div>
+          <div class="setup-status" id="setupHome" hidden></div>
+          <button class="btn block" id="setupHomeBtn" hidden><svg><use href="#i-home"/></svg>Mettre RideDash en écran d'accueil</button>
+          <p class="muted small-text">Code d'accès, téléphone bloqué sur RideDash, luminosité : Plus → Kiosque et écran.</p>
+        </section>
+
+        <section data-step="systeme" hidden>
+          <h2>Anti-plantage du téléphone</h2>
+          <p class="muted" id="setupSysInfo">Le module RideDash Système est installé. Réglages conseillés pour un téléphone qui plante ou redémarre tout seul :</p>
+          <label class="switch-row"><span><b>Mode stabilité</b><small>Gros cœurs du processeur limités à 75 % : moins de chaleur et de pics de courant. RideDash reste fluide.</small></span><input type="checkbox" class="switch" data-setting="systeme.stabilite"></label>
+          <label class="switch-row"><span><b>Couper l'affichage permanent et le toucher pour réveiller</b><small>Ces fonctions de l'écran éteint sont liées aux plantages du noyau du Zenfone 5Z.</small></span><input type="checkbox" class="switch" data-setting="systeme.couperEcran"></label>
+          <label class="switch-row"><span><b>Relancer RideDash</b><small>S'il se ferme ou plante, il est rouvert dans les 30 secondes.</small></span><input type="checkbox" class="switch" data-setting="systeme.relance"></label>
+          <label class="field"><span>Limite de charge du téléphone</span>
+            <select data-setting="systeme.chargeMax" data-type="number">
+              <option value="0">Aucune (100 %)</option><option value="70">70 %</option><option value="80">80 % (conseillé, branché en permanence)</option><option value="90">90 %</option>
+            </select>
+          </label>
+        </section>
+
+        <section data-step="safety" hidden>
+          <h2>Alertes et sécurité</h2>
+          <label class="switch-row"><span><b>Annonces vocales</b><small>Mode, batterie tous les 10 %, alertes, connexion.</small></span><input type="checkbox" class="switch" data-setting="voice.enabled"></label>
+          <label class="switch-row"><span><b>Son des alertes</b><small>Surchauffe, batterie faible, défaut du contrôleur.</small></span><input type="checkbox" class="switch" data-setting="alerts.sound"></label>
+          <label class="switch-row"><span><b>Enregistrer le tracé GPS</b><small>Carte, dénivelé et export GPX des trajets. Demande l'accès à la position.</small></span><input type="checkbox" class="switch" data-setting="gps.record"></label>
+          <label class="switch-row"><span><b>Détection de chute</b><small>Choc puis arrêt : compte à rebours, puis SMS avec votre position.</small></span><input type="checkbox" class="switch" data-setting="safety.fall" id="setupFall"></label>
+          <label class="field" id="setupContact" hidden><span>Personne à prévenir (téléphone)</span><input type="text" inputmode="tel" data-setting="safety.contact" placeholder="06 12 34 56 78"></label>
+        </section>
+
+        <section data-step="done" hidden>
+          <div class="setup-hero">
+            <span class="setup-ok" aria-hidden="true">✓</span>
+            <h2>Tout est prêt</h2>
+            <p class="muted">Voici votre configuration. Tout se change dans Plus → Réglages, et l'assistant s'y relance.</p>
+          </div>
+          <dl class="setup-summary" id="setupSummary"></dl>
+        </section>
+      </div>
+      <footer class="setup-foot">
+        <button class="btn" id="setupPrev">Retour</button>
+        <button class="btn primary grow" id="setupNext" autofocus>Suivant</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog id="connectDialog" class="sheet">
+    <div class="sheet-head"><h2>Connexion</h2><button class="icon-btn" data-close aria-label="Fermer"><svg><use href="#i-x"/></svg></button></div>
+    <div class="connect-options">
+      <button class="connect-option" data-transport="ble">
+        <span class="co-icon"><svg><use href="#i-bt"/></svg></span>
+        <span><b>Bluetooth</b><small>Module BLE VESC, VESC Express, contrôleurs avec Bluetooth intégré</small></span>
+      </button>
+      <button class="connect-option" data-transport="usb">
+        <span class="co-icon"><svg><use href="#i-usb"/></svg></span>
+        <span><b>USB</b><small>Câble USB branché sur le contrôleur (ordinateur)</small></span>
+      </button>
+      <button class="connect-option" data-transport="demo">
+        <span class="co-icon"><svg><use href="#i-play"/></svg></span>
+        <span><b>Mode démo</b><small>Contrôleur simulé pour découvrir l'appli sans matériel</small></span>
+      </button>
+    </div>
+    <p class="support-note" id="supportNote"></p>
+    <a class="btn primary block full-app-link" id="fullAppLink" href="https://lipmo.github.io/Custom-vesc/" target="_blank" rel="noopener" hidden>Ouvrir l'appli complète (Bluetooth, installation)</a>
+  </dialog>
+
+  <dialog id="bleScanDialog" class="sheet">
+    <div class="sheet-head"><h2>Appareils Bluetooth</h2><button class="icon-btn" data-close aria-label="Fermer"><svg><use href="#i-x"/></svg></button></div>
+    <p class="scan-status" id="bleScanStatus"><span class="spinner"></span><span>Recherche des contrôleurs à proximité…</span></p>
+    <div class="list" id="bleDeviceList"></div>
+    <label class="inline-check scan-all"><input type="checkbox" id="bleShowAll"> Afficher tous les appareils Bluetooth</label>
+    <p class="support-note">Allumez le contrôleur et fermez VESC Tool : un module ne peut être connecté qu'à une seule appli à la fois.</p>
+  </dialog>
+
+  <dialog id="modeDialog" class="sheet">
+    <form method="dialog" id="modeForm">
+      <div class="sheet-head"><h2 id="modeDialogTitle">Modifier le mode</h2><button class="icon-btn" type="button" data-close aria-label="Fermer"><svg><use href="#i-x"/></svg></button></div>
+      <div class="form">
+        <label class="field"><span>Nom</span><input name="name" required maxlength="20"></label>
+        <div class="field"><span>Couleur</span><div class="swatches" id="modeColors"></div></div>
+
+        <div class="field">
+          <div class="field-head"><span>Vitesse max</span><label class="inline-check"><input type="checkbox" name="noSpeedLimit"> Sans limite</label></div>
+          <small>« Sans limite » rétablit la limite par défaut du firmware (100 000 ERPM).</small>
+          <div class="range-row"><input type="range" name="speedMaxRange" min="5" max="100" step="1"><span class="range-val"><input type="number" name="speedMax" min="1" max="200" step="1"><small class="u-speed">km/h</small></span></div>
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Vitesse max en marche arrière</span><label class="inline-check"><input type="checkbox" name="sameRev" checked> Identique</label></div>
+          <div class="range-row" id="revRow"><input type="range" name="speedRevRange" min="1" max="60" step="1"><span class="range-val"><input type="number" name="speedRev" min="1" max="200" step="1"><small class="u-speed">km/h</small></span></div>
+        </div>
+        <div class="field">
+          <span>Accélération (courant moteur max)</span>
+          <div class="range-row"><input type="range" name="accelRange" min="5" max="100" step="5"><span class="range-val"><input type="number" name="accel" min="0" max="100" step="1"><small>%</small></span></div>
+          <small>En % du courant moteur max réglé dans VESC Tool.</small>
+        </div>
+        <div class="field">
+          <span>Freinage régénératif (courant de frein max)</span>
+          <div class="range-row"><input type="range" name="brakeRange" min="5" max="100" step="5"><span class="range-val"><input type="number" name="brake" min="0" max="100" step="1"><small>%</small></span></div>
+          <small>En % du courant de freinage max réglé dans VESC Tool.</small>
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Puissance max</span><label class="inline-check"><input type="checkbox" name="noWattLimit"> Sans limite</label></div>
+          <div class="range-row"><input type="range" name="wattMaxRange" min="100" max="5000" step="50"><span class="range-val"><input type="number" name="wattMax" min="50" max="100000" step="10"><small>W</small></span></div>
+        </div>
+
+        <details class="advanced">
+          <summary>Réglages avancés</summary>
+          <div class="field">
+            <span>Rapport cyclique max</span>
+            <div class="range-row"><input type="range" name="dutyMaxRange" min="20" max="95" step="1"><span class="range-val"><input type="number" name="dutyMax" min="10" max="95" step="1"><small>%</small></span></div>
+          </div>
+          <label class="switch-row">
+            <span><b>Limiter le courant batterie</b><small>Firmware 5.2 ou plus récent. Protège une batterie faible.</small></span>
+            <input type="checkbox" class="switch" name="battEnabled">
+          </label>
+          <div class="two-col" id="battFields">
+            <label class="field"><span>Décharge max (A)</span><input type="number" name="battMax" min="1" max="500" step="1"></label>
+            <label class="field"><span>Recharge max (A)</span><input type="number" name="battRegen" min="0" max="200" step="1"></label>
+          </div>
+        </details>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn ghost danger-text" type="button" id="modeDelete"><svg><use href="#i-trash"/></svg>Supprimer</button>
+        <div class="grow"></div>
+        <button class="btn" type="button" data-close>Annuler</button>
+        <button class="btn primary" type="submit" value="save">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="tripDialog" class="sheet wide">
+    <div class="sheet-head"><h2 id="tripTitle">Trajet</h2><button class="icon-btn" data-close aria-label="Fermer"><svg><use href="#i-x"/></svg></button></div>
+    <div class="trip-meta form">
+      <label class="field"><span>Nom</span><input type="text" id="tripName" maxlength="60" placeholder="ex. Tour du lac"></label>
+      <label class="field"><span>Note</span><textarea id="tripNote" rows="2" maxlength="500" placeholder="Météo, pression des pneus, réglages…"></textarea></label>
+    </div>
+    <div class="stat-grid" id="tripStats"></div>
+    <div class="trip-charts" id="tripCharts"></div>
+    <div id="tripMapWrap" hidden>
+      <h3>Trace GPS</h3>
+      <canvas id="tripMap" class="trip-map"></canvas>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn ghost danger-text" id="tripDelete"><svg><use href="#i-trash"/></svg>Supprimer</button>
+      <div class="grow"></div>
+      <button class="btn" id="tripCsv"><svg><use href="#i-download"/></svg>CSV</button>
+      <button class="btn" id="tripGpx" hidden><svg><use href="#i-download"/></svg>GPX</button>
+    </div>
+  </dialog>
+
+  <dialog id="mapAllDialog" class="sheet wide">
+    <div class="sheet-head"><h2>Tous les trajets</h2><button class="icon-btn" data-close aria-label="Fermer"><svg><use href="#i-x"/></svg></button></div>
+    <canvas id="mapAll" class="trip-map tall"></canvas>
+    <p class="muted small-text" id="mapAllInfo"></p>
+  </dialog>
+
+  <dialog id="calibDialog" class="sheet">
+    <div class="sheet-head"><h2>Calibration GPS</h2><button class="icon-btn" data-close aria-label="Fermer"><svg><use href="#i-x"/></svg></button></div>
+    <p class="muted">Roulez à vitesse stable (au moins 12 km/h), en ligne droite et à découvert. L'appli compare la vitesse GPS et la vitesse calculée par le VESC.</p>
+    <div class="stat-grid three">
+      <div class="stat"><span>GPS</span><b><span id="cGps">–</span> <small class="u-speed">km/h</small></b></div>
+      <div class="stat"><span>VESC</span><b><span id="cVesc">–</span> <small class="u-speed">km/h</small></b></div>
+      <div class="stat"><span>Précision</span><b><span id="cAcc">–</span> <small>m</small></b></div>
+    </div>
+    <div class="progress"><div id="cProgress"></div></div>
+    <p id="cResult" class="calib-result">En attente de mesures…</p>
+    <div class="sheet-actions">
+      <button class="btn" data-close>Fermer</button>
+      <button class="btn primary" id="cApply" disabled>Appliquer</button>
+    </div>
+  </dialog>
+
+  <dialog id="fallDialog" class="sheet small fall-dialog">
+    <h2>Chute détectée ?</h2>
+    <p class="muted" id="fallG"></p>
+    <div class="fall-count" id="fallCount">30</div>
+    <p class="muted small-text">Sans réponse, le SMS d'alerte avec votre position s'ouvre à la fin du compte à rebours.</p>
+    <button class="btn primary block big" id="fallOk">Je vais bien</button>
+    <div class="row">
+      <button class="btn grow danger-text" id="fallSend">Envoyer l'alerte</button>
+      <button class="btn grow" id="fallCall">Appeler</button>
+    </div>
+  </dialog>
+
+  <dialog id="confirmDialog" class="sheet small">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmText" class="muted"></p>
+    <div class="sheet-actions">
+      <div class="grow"></div>
+      <button class="btn" value="cancel" id="confirmCancel">Annuler</button>
+      <button class="btn primary" value="ok" id="confirmOk">Confirmer</button>
+    </div>
+  </dialog>
+
+  <dialog id="pinDialog" class="sheet small">
+    <h2 id="pinTitle">Code</h2>
+    <p id="pinText" class="muted"></p>
+    <input type="password" id="pinInput" class="pin-input" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8" aria-label="Code">
+    <p class="pin-error" id="pinError" hidden></p>
+    <div class="sheet-actions">
+      <div class="grow"></div>
+      <button class="btn" id="pinCancel">Annuler</button>
+      <button class="btn primary" id="pinOk">Valider</button>
+    </div>
+  </dialog>
+
+  <div class="dimmer" id="dimmer" aria-hidden="true"></div>
+  <div class="saver" id="saver" hidden>
+    <div class="saver-clock" id="saverClock">--:--</div>
+    <div class="saver-date" id="saverDate"></div>
+    <div class="saver-brand"><svg><use href="#i-bolt"/></svg>RideDash · toucher pour revenir</div>
+  </div>
+  <div class="alarm" id="alarmOverlay" hidden>
+    <svg class="alarm-icon"><use href="#i-siren"/></svg>
+    <div class="alarm-title">ALARME</div>
+    <div class="alarm-reason" id="alarmReason">Mouvement détecté</div>
+    <button class="btn alarm-stop" id="alarmStop">Arrêter l'alarme</button>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
