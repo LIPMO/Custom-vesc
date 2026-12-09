@@ -45,10 +45,15 @@ charge_autorisee() {
 }
 
 # Fréquence max des gros cœurs : bridée à ~75 % en mode stabilité (moins de pics de courant
-# et de chaleur, cause fréquente de redémarrages sur un téléphone à la batterie fatiguée)
+# et de chaleur, cause fréquente de redémarrages sur un téléphone à la batterie fatiguée).
+# Sur les noyaux Qualcomm, la limite est aussi posée par msm_performance : le noyau l'applique
+# à chaque changement de fréquence, même quand la gestion d'énergie d'Android (PowerHAL,
+# boost à 2,8 GHz au lancement des applis) réécrit scaling_max_freq entre deux tours du gardien.
 cpu_stabilite() {
   on=$1
   base=$SYS/devices/system/cpu/cpufreq
+  msm=$SYS/module/msm_performance/parameters/cpu_max_freq
+  paires=
   min_max=
   for p in "$base"/policy*; do
     [ -f "$p/cpuinfo_max_freq" ] || continue
@@ -69,7 +74,14 @@ cpu_stabilite() {
       done
       [ "$cible" -gt 0 ] || cible=$plafond
     fi
+    if [ -f "$msm" ]; then
+      cpus=$(lire "$p/related_cpus")
+      [ -n "$cpus" ] || cpus=${p##*/policy}
+      for c in $cpus; do paires="$paires$c:$cible "; done
+    fi
     [ "$(lire "$p/scaling_max_freq")" = "$cible" ] || echo "$cible" > "$p/scaling_max_freq" 2>/dev/null
     echo "${p##*/}:$cible:$m"
   done
+  [ -n "$paires" ] && echo "${paires% }" > "$msm" 2>/dev/null
+  return 0
 }

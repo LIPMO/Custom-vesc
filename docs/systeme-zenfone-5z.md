@@ -21,7 +21,7 @@
 | ♻️ **Redémarrage automatique** | Après un plantage du noyau, le téléphone redémarre tout seul en 5 s au lieu de rester figé sur un écran noir. Le trajet en cours est repris. |
 | 🔁 **RideDash relancé** | S'il se ferme ou plante, il est rouvert dans les 30 secondes (au plus 5 fois en 10 minutes). |
 | 🔋 **Batterie protégée** | Charge limitée à 80 % (reprise à 75 %) et coupée au-dessus de 45 °C : un téléphone branché en permanence sur un véhicule garde sa batterie à 100 % et au chaud, elle gonfle et provoque des redémarrages. |
-| 🧊 **Mode stabilité** | Gros cœurs du processeur limités à 75 % de leur vitesse, **dès le début du démarrage** : moins de chaleur et de pics de courant. RideDash n'en a pas besoin pour rester fluide. |
+| 🧊 **Mode stabilité** | Gros cœurs du processeur limités à 75 % de leur vitesse (2,1 GHz au lieu de 2,8 sur le 5Z), **dès le début du démarrage** : moins de chaleur et de pics de courant. Sur les noyaux Qualcomm, la limite est aussi posée dans le noyau (msm_performance) : la gestion d'énergie de LineageOS 22.2, qui pousse les gros cœurs à 2,8 GHz au lancement des applis depuis septembre 2026, ne peut plus la lever. RideDash n'en a pas besoin pour rester fluide. |
 | 🛟 **Anti boot loop** | Si Android n'arrive pas au bout du démarrage 3 fois de suite, le module se désactive tout seul : le téléphone redémarre comme avant le module. La trace du noyau de chaque essai raté est gardée et affichée dans l'écran Système. Réactivation dans Magisk → Modules. |
 
 Tous ces réglages se changent dans **RideDash → Plus → Kiosque et écran → Système**, qui affiche aussi l'état du module (batterie, température, processeur, plantages).
@@ -29,6 +29,8 @@ Tous ces réglages se changent dans **RideDash → Plus → Kiosque et écran �
 ## Zenfone 5Z qui plante ou redémarre tout seul
 
 Ce téléphone a souvent des redémarrages imprévus, même sous Android d'origine. Les causes les plus fréquentes, de la plus probable à la moins probable :
+
+**Il se fige une dizaine de secondes, puis redémarre** : c'est le chien de garde du processeur Qualcomm (il force le redémarrage après environ 11 s sans réponse du noyau). Un cœur du processeur est resté bloqué : tension trop faible (batterie), fréquence trop haute pour une puce vieillissante, ou pilote bloqué. Gardez le **mode stabilité** actif et partagez le rapport : la ligne « Watchdog bark » et celles qui suivent montrent le cœur et la fonction bloqués.
 
 1. **Batterie fatiguée ou gonflée** : quand le processeur accélère, la tension s'effondre et le téléphone redémarre (souvent sans message, ou « watchdog »). Vérifiez que l'arrière n'est pas bombé. Le **mode stabilité** et la **limite de charge** réduisent nettement ce problème ; une batterie neuve le règle.
 2. **Chaleur** : téléphone en plein soleil, en charge, derrière une vitre. La coupure de charge à 45 °C aide ; évitez le soleil direct.

@@ -355,13 +355,23 @@ test('gardien : mode stabilité sur les gros cœurs seulement, puis retiré', ()
   a.w(path.join(cf, 'policy4/cpuinfo_max_freq'), 2803200);
   a.w(path.join(cf, 'policy4/scaling_max_freq'), 2803200);
   a.w(path.join(cf, 'policy4/scaling_available_frequencies'), '825600 1612800 1996800 2092800 2207999 2803200');
+  a.w(path.join(cf, 'policy4/related_cpus'), '4 5 6 7');
+  const msm = path.join(a.sys, 'module/msm_performance/parameters/cpu_max_freq');
+  a.w(msm, '');
   a.run('gardien.sh', '--une-fois');
   assert.equal(a.r(path.join(cf, 'policy0/scaling_max_freq')), '1766400');
+  assert.equal(a.r(path.join(cf, 'policy4/scaling_max_freq')), '2092800');
+  // Limite posée aussi dans le noyau (msm_performance), que le PowerHAL ne peut pas lever
+  assert.equal(a.r(msm), '4:2092800 5:2092800 6:2092800 7:2092800');
+  // Le PowerHAL remet 2,8 GHz : le tour suivant du gardien rebride
+  a.w(path.join(cf, 'policy4/scaling_max_freq'), 2803200);
+  a.run('gardien.sh', '--une-fois');
   assert.equal(a.r(path.join(cf, 'policy4/scaling_max_freq')), '2092800');
   assert.deepEqual(JSON.parse(a.r(path.join(a.appDir, 'etat.json'))).cpu, [{ groupe: 'policy4', limite: 2092800, max: 2803200 }]);
   a.w(path.join(a.appDir, 'config'), 'stabilite=0');
   a.run('gardien.sh', '--une-fois');
   assert.equal(a.r(path.join(cf, 'policy4/scaling_max_freq')), '2803200');
+  assert.equal(a.r(msm), '4:2803200 5:2803200 6:2803200 7:2803200');
   assert.deepEqual(JSON.parse(a.r(path.join(a.appDir, 'etat.json'))).cpu, []);
 });
 
