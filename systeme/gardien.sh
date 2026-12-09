@@ -4,6 +4,7 @@
 #   - limite de charge (batterie qui ne reste pas à 100 % branchée en permanence) et coupure
 #     de la charge quand la batterie chauffe ;
 #   - mode stabilité (gros cœurs du processeur bridés) ;
+#   - fonctions de l'écran éteint coupées (affichage permanent, toucher pour réveiller) ;
 #   - état pour l'application (Plus → Kiosque et écran → Système).
 # « gardien.sh --une-fois » fait un seul tour (tests).
 
@@ -61,6 +62,16 @@ tour() {
     log "mode stabilité arrêté"
   fi
 
+  # ------------------------------------------------------------ Écran éteint
+  # Appliqué au premier tour après le démarrage puis seulement quand le réglage change
+  # (« settings » est une commande lente : pas toutes les 30 s)
+  EE=$(conf ecran_eteint 0)
+  if [ "$EE" != "$(lire "$MEM/ecran_applique")" ]; then
+    ecran_eteint "$EE"
+    echo "$EE" > "$MEM/ecran_applique"
+    if [ "$EE" = 0 ]; then log "affichage permanent et toucher pour réveiller coupés"; else log "fonctions écran éteint rendues"; fi
+  fi
+
   # ------------------------------------------------------------ Relance de RideDash
   if [ "$(conf relance 1)" = 1 ] && pm path "$PKG" >/dev/null 2>&1 && [ -z "$(pidof "$PKG" 2>/dev/null)" ]; then
     # Au plus 5 relances en 10 minutes (si l'appli plante en boucle, on n'insiste pas)
@@ -102,6 +113,7 @@ exporter() {
     printf '"batterie":{"pct":%s,"temp":%s,"charge":"%s","commande":"%s"},' \
       "${CAP:-null}" "${TEMP:-null}" "$ETAT_CHARGE" "$NOEUD"
     printf '"cpu":[%s],"panic":%s,"relances":%s,' "$cpu" "$(lire "$PROC/sys/kernel/panic" || echo null)" "$(lire "$MEM/relances_total" || echo 0)"
+    printf '"ecran":%s,' "$(lire "$MEM/ecran_applique" || echo null)"
     printf '"lineage":"%s"}\n' "$(esc "$(getprop ro.lineage.version)")"
   } > "$MEM/etat.json"
   cat "$MEM/etat.json" > "$APPDIR/etat.json" 2>/dev/null

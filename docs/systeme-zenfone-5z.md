@@ -22,6 +22,7 @@
 | 🔁 **RideDash relancé** | S'il se ferme ou plante, il est rouvert dans les 30 secondes (au plus 5 fois en 10 minutes). |
 | 🔋 **Batterie protégée** | Charge limitée à 80 % (reprise à 75 %) et coupée au-dessus de 45 °C : un téléphone branché en permanence sur un véhicule garde sa batterie à 100 % et au chaud, elle gonfle et provoque des redémarrages. |
 | 🧊 **Mode stabilité** | Gros cœurs du processeur limités à 75 % de leur vitesse (2,1 GHz au lieu de 2,8 sur le 5Z), **dès le début du démarrage** : moins de chaleur et de pics de courant. Sur les noyaux Qualcomm, la limite est aussi posée dans le noyau (msm_performance) : la gestion d'énergie de LineageOS 22.2, qui pousse les gros cœurs à 2,8 GHz au lancement des applis depuis septembre 2026, ne peut plus la lever. RideDash n'en a pas besoin pour rester fluide. |
+| 🌙 **Écran éteint sans risque** | L'affichage permanent (Always-on display) et le toucher pour réveiller sont coupés : ces fonctions de l'écran éteint sont liées aux plantages du noyau sur le 5Z. Vos réglages d'avant sont gardés et remis si vous décochez l'option ou désinstallez le module. |
 | 🛟 **Anti boot loop** | Si Android n'arrive pas au bout du démarrage 3 fois de suite, le module se désactive tout seul : le téléphone redémarre comme avant le module. La trace du noyau de chaque essai raté est gardée et affichée dans l'écran Système. Réactivation dans Magisk → Modules. |
 
 Tous ces réglages se changent dans **RideDash → Plus → Kiosque et écran → Système**, qui affiche aussi l'état du module (batterie, température, processeur, plantages).
@@ -86,20 +87,21 @@ Si RideDash était déjà installé (APK), vos réglages, modes et trajets sont 
 
 1. L'animation RideDash s'affiche pendant le démarrage.
 2. Une dizaine de secondes après l'arrivée d'Android, **RideDash s'ouvre comme écran d'accueil**.
-3. Touchez **Connecter → Bluetooth** et choisissez votre contrôleur **une seule fois**. Ensuite, la connexion est automatique à chaque démarrage.
-4. Dans **Plus → Kiosque et écran → Mode tableau de bord** :
+3. **L'assistant de configuration** s'ouvre : il détecte le module (et la version de LineageOS), règle le véhicule, la batterie, la connexion, le mode tableau de bord et l'anti-plantage. Les étapes 4 à 7 ci-dessous sont faites par l'assistant ; elles restent utiles pour changer un réglage plus tard.
+4. Touchez **Connecter → Bluetooth** et choisissez votre contrôleur **une seule fois**. Ensuite, la connexion est automatique à chaque démarrage.
+5. Dans **Plus → Kiosque et écran → Mode tableau de bord** :
    - **Connexion automatique** (activée par défaut) ;
    - **Démarrer en mode conduite** : compteur plein écran dès l'ouverture ;
    - **Écran toujours allumé** : même sans connexion ni charge ;
    - **Orientation** : *Paysage (support guidon)* pour un téléphone posé en travers ;
    - **Autres applis** ouvre l'ancien bureau Asus (pour lancer une autre appli), **Réglages Android** ouvre les paramètres.
-5. Toujours dans **Kiosque et écran**, pour un vrai tableau de bord d'origine :
+6. Toujours dans **Kiosque et écran**, pour un vrai tableau de bord d'origine :
    - **Définir un code** (4 à 8 chiffres) : réglages, sortie du kiosque, déverrouillage et alarme protégés ;
    - **Bloquer le téléphone sur RideDash** : boutons Accueil et Applis récentes inactifs (épinglage d'Android ; si rien ne se passe, activez « Épinglage d'application » dans Paramètres → Sécurité) ;
    - **Plein écran permanent**, **Allumer l'écran au branchement**, **Par-dessus l'écran de verrouillage** ;
    - **Luminosité** 100 % (plein soleil), **Atténuer à l'arrêt**, **Économiseur d'écran** ;
    - **Alarme antivol** et **Annonces vocales**.
-6. Dans **Réglages → Affichage → Écran du mode conduite** : **Cross** (conseillé en paysage), **Minimal** ou **Classique**.
+7. Dans **Réglages → Affichage → Écran du mode conduite** : **Cross** (conseillé en paysage), **Minimal** ou **Classique**.
 
 > Code oublié : Paramètres Android → Applications → RideDash → Stockage → **Effacer les données** (tous les réglages et trajets sont remis à zéro ; faites une sauvegarde avant).
 

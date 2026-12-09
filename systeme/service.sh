@@ -132,5 +132,8 @@ fi
 
 log "terminé"
 
+# Fonctions de l'écran éteint réappliquées au premier tour du gardien (Android a pu les remettre)
+rm -f "$MEM/ecran_applique"
+
 # Gardien : relance RideDash, limite de charge, mode stabilité, état pour l'appli (toutes les 30 s)
 [ -n "$RIDEDASH_SANS_GARDIEN" ] || nohup sh "$MODDIR/gardien.sh" >/dev/null 2>&1 &

@@ -431,3 +431,25 @@ test('zip de secours TWRP : modules désactivés et cause du plantage enregistr�
   assert.ok(!fs.existsSync(path.join(root, 'data/adb/ridedash/boucle')));
   assert.equal(fs.readdirSync(path.join(root, 'data/adb/ridedash/rapports')).length, 1);
 });
+
+test('gardien : affichage permanent et toucher pour réveiller coupés, puis rendus', () => {
+  const a = fakeAndroid();
+  withApp(a);
+  a.run('gardien.sh', '--une-fois');
+  const puts = a.calls().filter((c) => c.startsWith('settings put secure'));
+  for (const k of ['doze_always_on', 'double_tap_to_wake', 'doze_tap_gesture', 'doze_pick_up_gesture']) {
+    assert.ok(puts.includes(`settings put secure ${k} 0`), k);
+  }
+  assert.match(a.r(path.join(a.data, 'adb/ridedash/ecran_avant')), /^doze_always_on=2$/m);
+  assert.equal(JSON.parse(a.r(path.join(a.appDir, 'etat.json'))).ecran, 0);
+  // Tours suivants : la commande « settings » (lente) n'est plus appelée
+  a.reset();
+  a.run('gardien.sh', '--une-fois');
+  assert.ok(!a.calls().some((c) => c.startsWith('settings')));
+  // L'utilisateur garde ces fonctions : valeurs d'avant remises
+  a.w(path.join(a.appDir, 'config'), 'ecran_eteint=1');
+  a.run('gardien.sh', '--une-fois');
+  assert.ok(a.calls().includes('settings put secure doze_always_on 2'));
+  assert.ok(!fs.existsSync(path.join(a.data, 'adb/ridedash/ecran_avant')));
+  assert.equal(JSON.parse(a.r(path.join(a.appDir, 'etat.json'))).ecran, 1);
+});

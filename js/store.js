@@ -38,7 +38,10 @@ export const DEFAULT_SETTINGS = {
   },
   backup: { auto: true },
   // Module Magisk « RideDash Système » : anti-plantage (vu = dernier redémarrage imprévu signalé)
-  systeme: { stabilite: true, relance: true, chargeMax: 80, tempMax: 45, vu: 0 },
+  // couperEcran : le module coupe l'affichage permanent et le toucher pour réveiller
+  systeme: { stabilite: true, relance: true, chargeMax: 80, tempMax: 45, couperEcran: true, vu: 0 },
+  // Assistant de premier démarrage : terminé ou non, étape où il a été laissé
+  setup: { done: false, step: 0 },
   // Coûts : prix de l'électricité, voiture de comparaison (CO₂ et argent économisés)
   costs: { kwhPrice: 0.25, carL100: 6.5, fuelPrice: 1.85, carCo2: 140, gridCo2: 60, currency: '€' },
   // Objectifs de distance (0 = aucun)
@@ -134,7 +137,12 @@ const DATA_KEYS = Object.keys(DATA_DEFAULTS);
 class Store extends EventTarget {
   constructor() {
     super();
-    this.settings = merge(DEFAULT_SETTINGS, read('settings', null));
+    const stored = read('settings', null);
+    this.settings = merge(DEFAULT_SETTINGS, stored);
+    // Installation neuve : l'assistant de démarrage s'ouvre. Mise à jour d'une version sans
+    // assistant : RideDash est déjà réglé, on ne le propose pas d'office.
+    this.fresh = stored == null;
+    if (isObj(stored) && !isObj(stored.setup)) this.settings.setup.done = true;
     const modes = read('modes', null);
     this.modes = Array.isArray(modes) && modes.length ? modes : structuredClone(DEFAULT_MODES);
     this.activeModeId = read('activeMode', 'normal');
@@ -264,7 +272,11 @@ class Store extends EventTarget {
 
   importAll(data) {
     if (!data || data.app !== 'custom-vesc') throw new Error("Ce fichier n'est pas une sauvegarde RideDash");
-    if (data.settings) { this.settings = merge(DEFAULT_SETTINGS, data.settings); write('settings', this.settings); }
+    if (data.settings) {
+      this.settings = merge(DEFAULT_SETTINGS, data.settings);
+      this.settings.setup = { done: true, step: 0 }; // sauvegarde restaurée : RideDash est déjà réglé
+      write('settings', this.settings);
+    }
     if (Array.isArray(data.modes) && data.modes.length) { this.modes = data.modes; write('modes', this.modes); }
     if (data.activeModeId) this.setActiveMode(data.activeModeId);
     if (Number.isFinite(data.odometerKm)) { this.odometerKm = data.odometerKm; write('odometer', this.odometerKm); }

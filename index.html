@@ -44,6 +44,7 @@
       <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
       <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 20h16"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h14V9.5"/></symbol>
       <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.6"/><path d="M20 3v5.6h-5.6"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
       <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
@@ -434,6 +435,10 @@
 
       <!-- ============================================ RÉGLAGES -->
       <section class="page" data-page="settings" data-title="Réglages" data-parent="more">
+        <div class="card setup-card">
+          <div><b>Assistant de configuration</b><p class="muted small-text">Véhicule, batterie, connexion, téléphone dédié : tout régler pas à pas.</p></div>
+          <button class="btn" id="btnSetup">Lancer</button>
+        </div>
         <div class="card form">
           <h3>Véhicule</h3>
           <p class="muted">Sert à calculer la vitesse, la distance et les limites des modes. Valeurs identiques à celles de VESC Tool.</p>
@@ -751,6 +756,10 @@
               <input type="checkbox" class="switch" data-setting="systeme.stabilite">
             </label>
             <label class="switch-row">
+              <span><b>Couper l'affichage permanent et le toucher pour réveiller</b><small>Ces fonctions de l'écran éteint sont liées aux blocages du noyau sur le Zenfone 5Z. Décochez pour retrouver vos réglages d'avant.</small></span>
+              <input type="checkbox" class="switch" data-setting="systeme.couperEcran">
+            </label>
+            <label class="switch-row">
               <span><b>Relancer RideDash</b><small>S'il se ferme ou plante, il est rouvert dans les 30 secondes.</small></span>
               <input type="checkbox" class="switch" data-setting="systeme.relance">
             </label>
@@ -955,6 +964,124 @@
   </div>
 
   <!-- ============================================ DIALOGUES -->
+  <!-- Assistant de premier démarrage -->
+  <dialog id="setupDialog" class="setup" data-sticky aria-labelledby="setupTitle">
+    <div class="setup-wrap">
+      <header class="setup-head">
+        <div class="setup-progress" aria-hidden="true"><i id="setupBar"></i></div>
+        <div class="setup-top">
+          <span id="setupCount" class="muted"></span>
+          <button class="btn ghost small" id="setupSkip">Passer</button>
+        </div>
+      </header>
+      <div class="setup-body">
+        <section data-step="welcome">
+          <div class="setup-hero">
+            <img src="icons/icon.svg" alt="" class="setup-logo">
+            <h2 id="setupTitle">Bienvenue sur RideDash</h2>
+            <p class="muted">Quelques questions pour régler le tableau de bord sur votre véhicule. Deux minutes, et tout reste modifiable ensuite dans Réglages.</p>
+          </div>
+          <div class="setup-grid">
+            <label class="field"><span>Vitesse et distance</span><select data-setting="units.speed"><option value="kmh">km/h, km</option><option value="mph">mph, miles</option></select></label>
+            <label class="field"><span>Température</span><select data-setting="units.temp"><option value="c">°C</option><option value="f">°F</option></select></label>
+          </div>
+          <label class="field"><span>Thème</span><select data-setting="display.theme"><option value="dark">Sombre</option><option value="light">Clair</option><option value="auto">Automatique (lumière ambiante)</option><option value="sun">Sombre du coucher au lever du soleil</option></select></label>
+          <button class="btn block ghost" id="setupRestore"><svg><use href="#i-upload"/></svg>J'ai déjà une sauvegarde RideDash</button>
+        </section>
+
+        <section data-step="vehicle" hidden>
+          <h2>Votre véhicule</h2>
+          <p class="muted">Choisissez le plus proche : la vitesse, la distance et les limites des modes en dépendent.</p>
+          <div class="setup-choices" id="setupVehicles"></div>
+          <details class="setup-more" id="setupVehicleMore">
+            <summary>Détails (mêmes valeurs que dans VESC Tool)</summary>
+            <label class="field"><span>Diamètre de roue (mm)</span><input type="number" min="30" max="1000" step="1" data-setting="vehicle.wheelDiameterMm"></label>
+            <label class="field"><span>Nombre de pôles moteur</span><input type="number" min="2" max="120" step="2" data-setting="vehicle.motorPoles"><small>Nombre d'aimants du moteur.</small></label>
+            <label class="field"><span>Rapport de réduction</span><input type="number" min="0.1" max="50" step="0.01" data-setting="vehicle.gearRatio"><small>1 pour un moteur dans la roue.</small></label>
+          </details>
+          <p class="muted small-text">Astuce : Réglages → « Calibrer la roue avec le GPS » corrige la vitesse en roulant.</p>
+        </section>
+
+        <section data-step="battery" hidden>
+          <h2>Batterie et chargeur</h2>
+          <div class="field"><span>Tension de la batterie</span><div class="setup-chips" id="setupPacks"></div></div>
+          <div class="setup-grid">
+            <label class="field"><span>Cellules en série (S)</span><input type="number" min="1" max="40" step="1" data-setting="battery.cells"></label>
+            <label class="field"><span>Capacité (Ah)</span><input type="number" min="1" max="200" step="0.5" data-setting="battery.capacityAh"></label>
+          </div>
+          <label class="field"><span>Chimie</span>
+            <select data-setting="battery.chemistry">
+              <option value="liion">Li-ion (le plus courant)</option>
+              <option value="lifepo4">LiFePO4</option>
+              <option value="lipo">LiPo</option>
+            </select>
+          </label>
+          <p class="setup-note" id="setupPackInfo"></p>
+          <div class="setup-grid">
+            <label class="field"><span>Courant du chargeur (A)</span><input type="number" min="0" max="40" step="0.5" data-setting="battery.chargerA" placeholder="ex. 10"><small>Sur l'étiquette du chargeur. 0 = estimé.</small></label>
+            <label class="field"><span>Charger jusqu'à</span><select data-setting="battery.chargeTarget" data-type="number"><option value="80">80 %</option><option value="90">90 %</option><option value="100">100 %</option></select><small>80 % ménage la batterie.</small></label>
+          </div>
+          <p class="muted small-text">Avec le courant du chargeur, RideDash affiche le temps de recharge restant exact dès que vous branchez.</p>
+        </section>
+
+        <section data-step="connect" hidden>
+          <h2>Connexion au contrôleur</h2>
+          <p class="muted">Allumez le véhicule, gardez le téléphone à côté, puis lancez la recherche. RideDash se reconnectera ensuite tout seul.</p>
+          <div class="setup-status" id="setupConn" role="status"></div>
+          <button class="btn primary block" id="setupConnect"><svg><use href="#i-bt"/></svg>Rechercher mon contrôleur</button>
+          <button class="btn block ghost" id="setupDemo">Essayer avec un contrôleur simulé (démo)</button>
+          <p class="muted small-text">Pas le véhicule sous la main ? Passez : le bouton « Se connecter » du tableau de bord fait la même chose.</p>
+        </section>
+
+        <section data-step="dashboard" hidden>
+          <h2>Ce téléphone reste sur le véhicule ?</h2>
+          <div class="setup-choices two" id="setupDedicated">
+            <button type="button" class="setup-choice" data-dedicated="1"><span class="setup-ico">📌</span><b>Oui, il est fixé dessus</b><small>Connexion automatique, écran de conduite au démarrage, écran allumé dès que le véhicule l'alimente.</small></button>
+            <button type="button" class="setup-choice" data-dedicated="0"><span class="setup-ico">📱</span><b>Non, c'est mon téléphone</b><small>RideDash s'ouvre quand je le lance, comme une appli normale.</small></button>
+          </div>
+          <div class="setup-status" id="setupHome" hidden></div>
+          <button class="btn block" id="setupHomeBtn" hidden><svg><use href="#i-home"/></svg>Mettre RideDash en écran d'accueil</button>
+          <p class="muted small-text">Code d'accès, téléphone bloqué sur RideDash, luminosité : Plus → Kiosque et écran.</p>
+        </section>
+
+        <section data-step="systeme" hidden>
+          <h2>Anti-plantage du téléphone</h2>
+          <p class="muted" id="setupSysInfo">Le module RideDash Système est installé. Réglages conseillés pour un téléphone qui plante ou redémarre tout seul :</p>
+          <label class="switch-row"><span><b>Mode stabilité</b><small>Gros cœurs du processeur limités à 75 % : moins de chaleur et de pics de courant. RideDash reste fluide.</small></span><input type="checkbox" class="switch" data-setting="systeme.stabilite"></label>
+          <label class="switch-row"><span><b>Couper l'affichage permanent et le toucher pour réveiller</b><small>Ces fonctions de l'écran éteint sont liées aux plantages du noyau du Zenfone 5Z.</small></span><input type="checkbox" class="switch" data-setting="systeme.couperEcran"></label>
+          <label class="switch-row"><span><b>Relancer RideDash</b><small>S'il se ferme ou plante, il est rouvert dans les 30 secondes.</small></span><input type="checkbox" class="switch" data-setting="systeme.relance"></label>
+          <label class="field"><span>Limite de charge du téléphone</span>
+            <select data-setting="systeme.chargeMax" data-type="number">
+              <option value="0">Aucune (100 %)</option><option value="70">70 %</option><option value="80">80 % (conseillé, branché en permanence)</option><option value="90">90 %</option>
+            </select>
+          </label>
+        </section>
+
+        <section data-step="safety" hidden>
+          <h2>Alertes et sécurité</h2>
+          <label class="switch-row"><span><b>Annonces vocales</b><small>Mode, batterie tous les 10 %, alertes, connexion.</small></span><input type="checkbox" class="switch" data-setting="voice.enabled"></label>
+          <label class="switch-row"><span><b>Son des alertes</b><small>Surchauffe, batterie faible, défaut du contrôleur.</small></span><input type="checkbox" class="switch" data-setting="alerts.sound"></label>
+          <label class="switch-row"><span><b>Enregistrer le tracé GPS</b><small>Carte, dénivelé et export GPX des trajets. Demande l'accès à la position.</small></span><input type="checkbox" class="switch" data-setting="gps.record"></label>
+          <label class="switch-row"><span><b>Détection de chute</b><small>Choc puis arrêt : compte à rebours, puis SMS avec votre position.</small></span><input type="checkbox" class="switch" data-setting="safety.fall" id="setupFall"></label>
+          <label class="field" id="setupContact" hidden><span>Personne à prévenir (téléphone)</span><input type="text" inputmode="tel" data-setting="safety.contact" placeholder="06 12 34 56 78"></label>
+        </section>
+
+        <section data-step="done" hidden>
+          <div class="setup-hero">
+            <span class="setup-ok" aria-hidden="true">✓</span>
+            <h2>Tout est prêt</h2>
+            <p class="muted">Voici votre configuration. Tout se change dans Plus → Réglages, et l'assistant s'y relance.</p>
+          </div>
+          <dl class="setup-summary" id="setupSummary"></dl>
+        </section>
+      </div>
+      <footer class="setup-foot">
+        <button class="btn" id="setupPrev">Retour</button>
+        <button class="btn primary grow" id="setupNext" autofocus>Suivant</button>
+      </footer>
+    </div>
+  </dialog>
+
   <dialog id="connectDialog" class="sheet">
     <div class="sheet-head"><h2>Connexion</h2><button class="icon-btn" data-close aria-label="Fermer"><svg><use href="#i-x"/></svg></button></div>
     <div class="connect-options">

@@ -24,6 +24,7 @@ export function configText(s) {
     `relance=${s.relance ? 1 : 0}`,
     `charge_max=${Number(s.chargeMax) || 0}`,
     `temp_max=${Number(s.tempMax) || 0}`,
+    `ecran_eteint=${s.couperEcran === false ? 1 : 0}`,
   ].join('\n') + '\n';
 }
 

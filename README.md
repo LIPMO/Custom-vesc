@@ -16,6 +16,10 @@ Plus de captures dans [`docs/photos`](docs/photos).
 
 ## Fonctionnalités
 
+**Assistant de premier démarrage**
+- À la première ouverture, un assistant guide la configuration en quelques écrans : type de véhicule (roue, moteur et batterie préremplis), batterie (tension du pack, capacité, limite de charge), connexion au contrôleur, téléphone dédié ou non, anti-plantage du module Système, détection de chute, puis un résumé.
+- On peut le passer, revenir en arrière, restaurer une sauvegarde à la place, et le relancer plus tard dans **Réglages → Assistant de configuration**.
+
 **Conduite**
 - Compteur de vitesse avec arc de puissance et repère de limite du mode actif.
 - **Modes de vitesse** (Éco, Normal, Sport, Illimité + modes personnalisés), activables d'un geste, même en roulant. Chaque mode règle :
@@ -115,6 +119,12 @@ Plus de captures dans [`docs/photos`](docs/photos).
 <p>
   <img src="docs/photos/31-cases-cross.png" alt="Nouvelles cases de l'écran Cross" width="70%">
 </p>
+<p>
+  <img src="docs/photos/32-assistant-bienvenue.png" alt="Assistant : bienvenue" width="24%">
+  <img src="docs/photos/33-assistant-vehicule.png" alt="Assistant : choix du véhicule" width="24%">
+  <img src="docs/photos/34-assistant-telephone.png" alt="Assistant : téléphone dédié" width="24%">
+  <img src="docs/photos/35-assistant-resume.png" alt="Assistant : résumé" width="24%">
+</p>
 
 ## Utiliser l'application
 
@@ -173,6 +183,8 @@ Contrôleurs : tout ce qui tourne sous firmware VESC (VESC 4.x, 6.x, 75, Flipsky
 
 ## Premiers réglages
 
+L'assistant de premier démarrage fait tout ça pour vous. Pour régler à la main :
+
 1. **Connexion** : touchez « Connecter » puis Bluetooth, USB (ordinateur) ou Démo. Fermez VESC Tool avant : une seule appli peut être connectée au module à la fois. Avec un module BLE externe, l'UART doit être actif dans VESC Tool (*App Settings → General → App to Use : UART* ou *PPM and UART*, 115 200 bauds).
 2. **Réglages → Véhicule** : taille de roue, nombre de pôles moteur (souvent 30 pour un moteur moyeu de trottinette), rapport de réduction (1 pour un moteur moyeu). Vitesse, distance et limites des modes en dépendent.
 3. **Réglages → Batterie** : nombre de cellules en série (13S = 48 V, 16S = 60 V, 20S = 72 V…), chimie, capacité.
@@ -217,6 +229,7 @@ js/
   battery.js, units.js  état de charge, conversions
   charge.js             détection de la recharge, temps restant
   store.js              réglages, modes, stockage (localStorage, IndexedDB)
+  setup.js              assistant de premier démarrage (préréglages véhicule, étapes)
   gps.js                position (trace, calibration)
   motion.js             inclinaison (gyroscope + vitesse) et force G
   vesc/
@@ -231,7 +244,7 @@ js/
                         ride.js (puissance), cross.js (écran Cross), kiosk.js (kiosque),
                         alarm.js (antivol), perf.js (chrono), backup.js (sauvegarde config),
                         buttons.js (boutons physiques), ambient.js (thème auto, plein soleil),
-                        charge.js (affichage de la recharge)
+                        charge.js (affichage de la recharge), setup.js (assistant)
 native/entry.js         pont vers les modules natifs (Bluetooth, partage, écran allumé…)
 scripts/build-www.mjs   prépare www/ (appli + pont natif) pour l'APK
 scripts/build-systeme.sh  assemble le module Magisk RideDash Système

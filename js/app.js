@@ -27,6 +27,7 @@ import { initBackup } from './ui/backup.js';
 import { initButtons } from './ui/buttons.js';
 import { initAmbient } from './ui/ambient.js';
 import { initSysteme } from './ui/systeme.js';
+import { initSetup } from './ui/setup.js';
 import { initEnergy } from './ui/energy.js';
 import { initInsights } from './ui/insights.js';
 import { initRideExtras } from './ui/ride-extras.js';
@@ -107,6 +108,7 @@ function setConnState(state, name = app.transportName) {
 }
 
 app.openConnect = () => openConnect();
+app.connect = (kind) => connect(kind);
 function openConnect() {
   unlockAudio();
   const notes = [];
@@ -635,6 +637,7 @@ if (native) {
   native.onBack(() => {
     if (app.alarmActive?.()) return;
     const open = [...document.querySelectorAll('dialog[open]')].pop();
+    if (open?.id === 'setupDialog') { app.setupBack?.(); return; }
     if (open) { open.close(); return; }
     if (document.body.classList.contains('riding')) { app.setRiding(false); return; }
     const parent = $(`.page[data-page="${app.page}"]`)?.dataset.parent;
@@ -753,6 +756,9 @@ window.customVesc = app;
 
 // Démarrage direct en démo : index.html?demo
 if (new URLSearchParams(location.search).has('demo')) connect('demo');
+
+// Premier lancement : assistant de configuration
+initSetup(app, native);
 
 // APK : mode tableau de bord
 if (native) {

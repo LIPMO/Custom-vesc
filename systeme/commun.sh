@@ -85,3 +85,29 @@ cpu_stabilite() {
   [ -n "$paires" ] && echo "${paires% }" > "$msm" 2>/dev/null
   return 0
 }
+
+# Fonctions de l'écran éteint : affichage permanent, toucher pour réveiller, toucher ou soulever
+# pour vérifier. Liées aux plantages du noyau du Zenfone 5Z sous LineageOS (gestes de l'écran
+# tactile) et inutiles sur un tableau de bord dont l'écran reste allumé.
+ECRAN_CLES="doze_always_on double_tap_to_wake doze_tap_gesture doze_pick_up_gesture"
+
+# $1 = 0 : coupées (valeurs d'avant gardées dans $MEM/ecran_avant) ; 1 : valeurs d'avant remises
+ecran_eteint() {
+  if [ "$1" = 0 ]; then
+    if [ ! -f "$MEM/ecran_avant" ]; then
+      for k in $ECRAN_CLES; do echo "$k=$(settings get secure "$k" 2>/dev/null)"; done > "$MEM/ecran_avant"
+    fi
+    for k in $ECRAN_CLES; do
+      [ "$(settings get secure "$k" 2>/dev/null)" = 0 ] || settings put secure "$k" 0 >/dev/null 2>&1
+    done
+  elif [ -f "$MEM/ecran_avant" ]; then
+    while IFS='=' read -r k v; do
+      [ -n "$k" ] || continue
+      case "$v" in
+        ''|null) settings delete secure "$k" >/dev/null 2>&1 ;;
+        *) settings put secure "$k" "$v" >/dev/null 2>&1 ;;
+      esac
+    done < "$MEM/ecran_avant"
+    rm -f "$MEM/ecran_avant"
+  fi
+}

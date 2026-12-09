@@ -126,7 +126,8 @@ test('module système : causes de redémarrage en clair et réglages envoyés', 
   assert.match(causeText('shutdown,battery'), /Batterie vide/);
   assert.match(causeText('shutdown,thermal'), /Surchauffe/);
   assert.equal(causeText('reboot,userrequested'), 'Redémarrage normal');
-  assert.equal(configText({ stabilite: true, relance: false, chargeMax: 80, tempMax: 0 }), 'stabilite=1\nrelance=0\ncharge_max=80\ntemp_max=0\n');
+  assert.equal(configText({ stabilite: true, relance: false, chargeMax: 80, tempMax: 0 }), 'stabilite=1\nrelance=0\ncharge_max=80\ntemp_max=0\necran_eteint=0\n');
+  assert.match(configText({ couperEcran: false }), /^ecran_eteint=1$/m);
   assert.equal(parseEtat(''), null);
   assert.equal(parseEtat('{"cassé'), null);
   assert.equal(parseEtat('{"module":"v1","redemarrages":[]}').module, 'v1');

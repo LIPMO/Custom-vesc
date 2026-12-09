@@ -100,7 +100,7 @@ export function readJsonFile(file) {
 export function wireDialogs() {
   for (const dlg of $$('dialog')) {
     dlg.addEventListener('click', (e) => {
-      if (e.target === dlg) dlg.close();
+      if (e.target === dlg && !dlg.hasAttribute('data-sticky')) dlg.close();
       if (e.target.closest('[data-close]')) {
         e.preventDefault();
         dlg.close();
